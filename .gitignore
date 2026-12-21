@@ -486,3 +486,5 @@ $RECYCLE.BIN/
 # review evidence and agent scratch
 .jury/
 .superpowers/
+
+installer/Output/

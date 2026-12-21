@@ -7,6 +7,8 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>victus-ctl</AssemblyName>
+    <Version>1.0.0</Version>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <RootNamespace>VictusCtl</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- WebView2's package also ships a WPF dll; we only use the WinForms control. -->
