@@ -26,14 +26,20 @@ public class VictusHardware : IHardware
 
     public SensorReading Read() => _sensors.Read(DgpuOn);
 
-    public (int Cpu, int Gpu) FanRpm()
-    {
-        var d = HpBios.Call(BiosCodes.Command, BiosCodes.FanSpeedGet, Array.Empty<byte>(), 128).Data;
-        return (d[0] * 100, d[1] * 100);
-    }
+    // Fan-level get returns the actual speed in rpm/100 per fan (verified against the speed bytes on 2026-12-21).
+    public (int Cpu, int Gpu) FanRpm() =>
+        RpmFromLevels(HpBios.Call(BiosCodes.Command, BiosCodes.FanLevelGet, Array.Empty<byte>(), 128).Data);
 
-    public void SetFanLevel(int cpu, int gpu) =>
+    internal static (int Cpu, int Gpu) RpmFromLevels(byte[] d) => d.Length >= 2 ? (d[0] * 100, d[1] * 100) : (0, 0);
+
+    // shortcut: calibration log of every fan write; drop it once level ↔ rpm mapping is settled.
+    static readonly string FanLog = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "victus-ctl", "fan.log");
+
+    public void SetFanLevel(int cpu, int gpu)
+    {
         HpBios.Call(BiosCodes.Command, BiosCodes.FanLevelSet, new[] { (byte)cpu, (byte)gpu }, 0);
+        try { File.AppendAllText(FanLog, $"{DateTime.Now:HH:mm:ss} set {cpu},{gpu} read {FanRpm()}{Environment.NewLine}"); } catch { }
+    }
 
     public void SetMaxFan(bool on) =>
         HpBios.Call(BiosCodes.Command, BiosCodes.MaxFanSet, new byte[] { (byte)(on ? 1 : 0) }, 0);
