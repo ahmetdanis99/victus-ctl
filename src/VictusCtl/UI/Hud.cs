@@ -54,7 +54,7 @@ public static class Hud
             Opacity = 0.8;
             DoubleBuffered = true;
             AutoScaleMode = AutoScaleMode.Dpi;
-            Font = new Font("Segoe UI Semibold", 11f * DeviceDpi / 96f, GraphicsUnit.Pixel);
+            Font = new Font("Segoe UI Semibold", 18f * DeviceDpi / 96f, GraphicsUnit.Pixel);
         }
 
         bool _dragging;
@@ -100,7 +100,7 @@ public static class Hud
             _text = text;
             float s = DeviceDpi / 96f;
             var size = TextRenderer.MeasureText(DisplayText, Font);
-            Size = new Size(size.Width + (int)(12 * s), size.Height + (int)(4 * s));
+            Size = new Size(size.Width + (int)(24 * s), size.Height + (int)(10 * s));
             var wa = Screen.PrimaryScreen!.Bounds; // whole screen, not WorkingArea: the user may park it over the taskbar edge
             if (!_dragging) Location = Clamp(Position ?? new Point(wa.Left + (int)(12 * s), wa.Top + (int)(12 * s)), Size, wa);
             if (!Visible) Show();
@@ -111,7 +111,7 @@ public static class Hud
         protected override void OnPaint(PaintEventArgs e)
         {
             float s = DeviceDpi / 96f;
-            TextRenderer.DrawText(e.Graphics, DisplayText, Font, new Point((int)(6 * s), (int)(2 * s)), ColorTranslator.FromHtml("#dfe5f5"));
+            TextRenderer.DrawText(e.Graphics, DisplayText, Font, new Point((int)(12 * s), (int)(5 * s)), ColorTranslator.FromHtml("#dfe5f5"));
             if (_edit)
             {
                 using var pen = new Pen(ColorTranslator.FromHtml("#ff6a00"), Math.Max(1, s)) { DashStyle = System.Drawing.Drawing2D.DashStyle.Dash };
