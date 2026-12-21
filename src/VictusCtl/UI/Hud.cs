@@ -1,22 +1,37 @@
+using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
 using VictusCtl.Hardware;
 
 namespace VictusCtl.UI;
 
-/// <summary>Always-on-top click-through game HUD. Draggable while in edit mode. Same window styles as <see cref="Osd"/>.</summary>
+/// <summary>Always-on-top click-through game HUD: CPU · GPU · FPS groups, colour-coded. Draggable in edit mode.</summary>
 // shortcut: not visible over exclusive-fullscreen games (only borderless/windowed); a DirectX hook would be needed for that.
 public static class Hud
 {
     static HudForm? _form;
 
-    static string T(double? t) => t is > 0 and < 120 ? $"{t:0}°" : "—";
+    public record Segment(string Label, string Value, Color Color);
 
-    public static string Format(SensorReading r, bool dgpuOn, double? fps) =>
-        $"CPU %{r.CpuLoad:0} {T(r.CpuTemp)} · " +
-        (dgpuOn ? $"GPU %{r.GpuLoad:0} {T(r.GpuTemp)}" : "GPU kapalı") +
-        $" · FPS {(fps is { } f ? $"{f:0}" : "—")}";
+    static readonly Color Cool = ColorTranslator.FromHtml("#4fd1c5"), Warm = ColorTranslator.FromHtml("#ffd166"),
+        Hot = ColorTranslator.FromHtml("#ff8a1f"), Danger = ColorTranslator.FromHtml("#ff4d4d"),
+        Muted = ColorTranslator.FromHtml("#8a95b5"), Text = ColorTranslator.FromHtml("#dfe5f5");
 
-    /// <summary>Keeps the HUD fully inside the work area (a saved spot may come from another monitor layout).</summary>
+    public static Color TempColor(double t) => t >= 90 ? Danger : t >= 80 ? Hot : t >= 70 ? Warm : Cool;
+    public static Color FpsColor(double f) => f >= 60 ? Cool : f >= 30 ? Warm : Danger;
+
+    static bool Ok(double? t) => t is > 0 and < 120;
+
+    static Segment Chip(string label, double load, double? temp) =>
+        new(label, $"%{load:0}  {(Ok(temp) ? $"{temp:0}°" : "—")}", Ok(temp) ? TempColor(temp!.Value) : Text);
+
+    public static IReadOnlyList<Segment> Segments(SensorReading r, bool dgpuOn, double? fps) => new[]
+    {
+        Chip("CPU", r.CpuLoad, r.CpuTemp),
+        dgpuOn ? Chip("GPU", r.GpuLoad, r.GpuTemp) : new Segment("GPU", "kapalı", Muted),
+        fps is { } f ? new Segment("FPS", $"{f:0}", FpsColor(f)) : new Segment("FPS", "—", Muted),
+    };
+
+    /// <summary>Keeps the HUD fully on screen (a saved spot may come from another monitor layout).</summary>
     public static Point Clamp(Point p, Size s, Rectangle wa) =>
         new(Math.Clamp(p.X, wa.Left, Math.Max(wa.Left, wa.Right - s.Width)), Math.Clamp(p.Y, wa.Top, Math.Max(wa.Top, wa.Bottom - s.Height)));
 
@@ -24,7 +39,7 @@ public static class Hud
     public static Point? Position { get; set; }
 
     /// <summary>Must be called on the UI thread.</summary>
-    public static void Show(string text) => (_form ??= new HudForm()).Display(text);
+    public static void Show(SensorReading r, bool dgpuOn, double? fps) => (_form ??= new HudForm()).Display(Segments(r, dgpuOn, fps));
 
     public static void Hide() => _form?.Hide();
 
@@ -39,8 +54,10 @@ public static class Hud
         [DllImport("user32.dll")] static extern bool ReleaseCapture();
         [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
 
-        string _text = "";
-        bool _edit;
+        const TextFormatFlags Flags = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine;
+        readonly Font _value, _label;
+        IReadOnlyList<Segment> _segs = Array.Empty<Segment>();
+        bool _edit, _dragging;
         Action<Point>? _moved;
         Action? _done;
 
@@ -51,13 +68,13 @@ public static class Hud
             TopMost = true;
             StartPosition = FormStartPosition.Manual;
             BackColor = ColorTranslator.FromHtml("#0c1428");
-            Opacity = 0.8;
+            Opacity = 0.85;
             DoubleBuffered = true;
             AutoScaleMode = AutoScaleMode.Dpi;
-            Font = new Font("Segoe UI Semibold", 18f * DeviceDpi / 96f, GraphicsUnit.Pixel);
+            float s = DeviceDpi / 96f;
+            _value = new Font("Segoe UI Semibold", 18f * s, GraphicsUnit.Pixel);
+            _label = new Font("Segoe UI", 12f * s, GraphicsUnit.Pixel);
         }
-
-        bool _dragging;
 
         protected override bool ShowWithoutActivation => true;
 
@@ -77,8 +94,8 @@ public static class Hud
             var ex = GetWindowLong(Handle, -20); // GWL_EXSTYLE
             SetWindowLong(Handle, -20, on ? ex & ~WS_EX_TRANSPARENT : ex | WS_EX_TRANSPARENT);
             Cursor = on ? Cursors.SizeAll : Cursors.Default;
-            Opacity = on ? 0.95 : 0.8;
-            Display(_text.Length > 0 ? _text : "CPU — · GPU — · FPS —");
+            Opacity = on ? 0.95 : 0.85;
+            Display(_segs.Count > 0 ? _segs : Segments(new(null, null, 0, 0), true, null));
         }
 
         protected override void OnMouseDown(MouseEventArgs e)
@@ -93,16 +110,27 @@ public static class Hud
             _moved?.Invoke(Location);
         }
 
-        string DisplayText => _edit ? _text + "   ·   sürükle, bitince çift tıkla" : _text;
+        // Layout in device px: [accent bar][pad] LABEL value [gap|gap] LABEL value ... [pad]
+        float S => DeviceDpi / 96f;
+        int Pad => (int)(18 * S);
+        int Gap => (int)(16 * S);
+        int LabelGap => (int)(7 * S);
+        const string Hint = "sürükle · bitince çift tıkla";
 
-        public void Display(string text)
+        int Measure(string t, Font f) => TextRenderer.MeasureText(t, f, Size.Empty, Flags).Width;
+
+        public void Display(IReadOnlyList<Segment> segs)
         {
-            _text = text;
-            float s = DeviceDpi / 96f;
-            var size = TextRenderer.MeasureText(DisplayText, Font);
-            Size = new Size(size.Width + (int)(24 * s), size.Height + (int)(10 * s));
-            var wa = Screen.PrimaryScreen!.Bounds; // whole screen, not WorkingArea: the user may park it over the taskbar edge
-            if (!_dragging) Location = Clamp(Position ?? new Point(wa.Left + (int)(12 * s), wa.Top + (int)(12 * s)), Size, wa);
+            _segs = segs;
+            int w = Pad * 2 + (int)(3 * S);
+            foreach (var g in segs) w += Measure(g.Label, _label) + LabelGap + Measure(g.Value, _value);
+            w += Gap * 2 * (segs.Count - 1);
+            if (_edit) w += Gap * 2 + Measure(Hint, _label);
+            var h = _value.Height + (int)(16 * S);
+            Size = new Size(w, h);
+            using (var path = Round(new Rectangle(Point.Empty, Size), (int)(10 * S))) Region = new Region(path);
+            var screen = Screen.PrimaryScreen!.Bounds; // whole screen, not WorkingArea: the user parks it at the very bottom
+            if (!_dragging) Location = Clamp(Position ?? new Point(screen.Left + (int)(12 * S), screen.Top + (int)(12 * S)), Size, screen);
             if (!Visible) Show();
             TopMost = true; // games that take topmost can push us down; re-assert each update
             Invalidate();
@@ -110,13 +138,41 @@ public static class Hud
 
         protected override void OnPaint(PaintEventArgs e)
         {
-            float s = DeviceDpi / 96f;
-            TextRenderer.DrawText(e.Graphics, DisplayText, Font, new Point((int)(12 * s), (int)(5 * s)), ColorTranslator.FromHtml("#dfe5f5"));
+            var g = e.Graphics;
+            using (var accent = new SolidBrush(ColorTranslator.FromHtml("#ff6a00"))) g.FillRectangle(accent, 0, 0, (int)(3 * S), Height);
+            using var divider = new Pen(ColorTranslator.FromHtml("#26335a"), Math.Max(1, S));
+            int x = (int)(3 * S) + Pad, mid = Height / 2;
+            for (int i = 0; i < _segs.Count; i++)
+            {
+                var sg = _segs[i];
+                if (i > 0)
+                {
+                    g.DrawLine(divider, x + Gap, (int)(9 * S), x + Gap, Height - (int)(9 * S));
+                    x += Gap * 2;
+                }
+                var lw = Measure(sg.Label, _label);
+                TextRenderer.DrawText(g, sg.Label, _label, new Point(x, mid - _label.Height / 2 + (int)(1 * S)), Muted, Flags);
+                x += lw + LabelGap;
+                TextRenderer.DrawText(g, sg.Value, _value, new Point(x, mid - _value.Height / 2), sg.Color, Flags);
+                x += Measure(sg.Value, _value);
+            }
             if (_edit)
             {
-                using var pen = new Pen(ColorTranslator.FromHtml("#ff6a00"), Math.Max(1, s)) { DashStyle = System.Drawing.Drawing2D.DashStyle.Dash };
-                e.Graphics.DrawRectangle(pen, 0, 0, Width - 1, Height - 1);
+                TextRenderer.DrawText(g, Hint, _label, new Point(x + Gap * 2, mid - _label.Height / 2), Muted, Flags);
+                using var pen = new Pen(ColorTranslator.FromHtml("#ff6a00"), Math.Max(1, S)) { DashStyle = DashStyle.Dash };
+                g.DrawRectangle(pen, 0, 0, Width - 1, Height - 1);
             }
+        }
+
+        static GraphicsPath Round(Rectangle r, int d)
+        {
+            var p = new GraphicsPath();
+            p.AddArc(r.X, r.Y, d, d, 180, 90);
+            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            p.CloseFigure();
+            return p;
         }
     }
 }

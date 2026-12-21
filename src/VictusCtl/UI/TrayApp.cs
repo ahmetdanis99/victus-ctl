@@ -69,7 +69,7 @@ public sealed class TrayApp : ApplicationContext
             SensorReading r;
             if (_cfg.FanControl && _fans.LastReading is { } last) r = last;
             else try { r = _hw.Read(); } catch { r = new(null, null, 0, 0); }
-            Hud.Show(Hud.Format(r, _hw.DgpuOn, _fps.ForegroundFps()));
+            Hud.Show(r, _hw.DgpuOn, _fps.ForegroundFps());
         };
         if (_cfg is { HudX: int hx, HudY: int hy }) Hud.Position = new Point(hx, hy);
         if (_cfg.HudOn) SetHud(true);

@@ -6,14 +6,31 @@ namespace VictusCtl.Tests;
 
 public class HudTests
 {
-    [Fact] public void Format_AllValues() =>
-        Assert.Equal("CPU %45 72° · GPU %60 65° · FPS 144", Hud.Format(new(72.4, 65.0, 45.2, 60.4), true, 143.6));
+    [Fact] public void Segments_Unknowns() =>
+        Assert.Equal(new[] { "%5  —", "%0  —", "—" }, Hud.Segments(new(null, null, 5, 0), true, null).Select(s => s.Value));
 
-    [Fact] public void Format_Unknowns() =>
-        Assert.Equal("CPU %5 — · GPU %0 — · FPS —", Hud.Format(new(null, null, 5, 0), true, null));
+    [Fact] public void Segments_ImplausibleTemp_AndGpuOff() =>
+        Assert.Equal(new[] { "%5  —", "kapalı", "60" }, Hud.Segments(new(0, null, 5, 0), false, 60).Select(s => s.Value));
 
-    [Fact] public void Format_ImplausibleTemp_IsUnknown() =>
-        Assert.Equal("CPU %5 — · GPU kapalı · FPS 60", Hud.Format(new(0, null, 5, 0), false, 60));
+    [Theory]
+    [InlineData(55.0, "#4fd1c5")]
+    [InlineData(72.0, "#ffd166")]
+    [InlineData(84.0, "#ff8a1f")]
+    [InlineData(93.0, "#ff4d4d")]
+    public void TempColor_ByHeat(double t, string hex) => Assert.Equal(ColorTranslator.FromHtml(hex), Hud.TempColor(t));
+
+    [Theory]
+    [InlineData(144.0, "#4fd1c5")]
+    [InlineData(45.0, "#ffd166")]
+    [InlineData(20.0, "#ff4d4d")]
+    public void FpsColor_ByValue(double f, string hex) => Assert.Equal(ColorTranslator.FromHtml(hex), Hud.FpsColor(f));
+
+    [Fact] public void Segments_ThreeGroups()
+    {
+        var s = Hud.Segments(new(72.4, 65.0, 45.2, 60.4), true, 143.6);
+        Assert.Equal(new[] { "CPU", "GPU", "FPS" }, s.Select(x => x.Label));
+        Assert.Equal(new[] { "%45  72°", "%60  65°", "144" }, s.Select(x => x.Value));
+    }
 
     [Fact] public void Config_HudOff_ByDefault() => Assert.False(new Config().HudOn);
 
