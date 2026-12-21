@@ -6,8 +6,9 @@ public static class Autostart
 {
     const string Task = "victus-ctl";
 
+    // --tray: at logon start hidden in the tray; a manual start shows the window.
     public static void Enable(string exePath) =>
-        Run($"/create /tn {Task} /tr \"\\\"{exePath}\\\"\" /sc onlogon /rl highest /f", throwOnFail: true);
+        Run($"/create /tn {Task} /tr \"\\\"{exePath}\\\" --tray\" /sc onlogon /rl highest /f", throwOnFail: true);
 
     public static void Disable() => Run($"/delete /tn {Task} /f", throwOnFail: true);
 

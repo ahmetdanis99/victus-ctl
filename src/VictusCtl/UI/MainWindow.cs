@@ -1,31 +1,52 @@
+using System.Runtime.InteropServices;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
 namespace VictusCtl.UI;
 
-/// <summary>Borderless tray popup hosting Web/panel.html in WebView2. Created on first open, then kept alive hidden.</summary>
-public sealed class WebPanel : Form
+/// <summary>Normal app window hosting Web/panel.html in WebView2. Closing hides it; the app keeps running for the OMEN key.</summary>
+public sealed class MainWindow : Form
 {
-    readonly WebView2 _web = new() { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(13, 13, 16) };
-    bool _ready;
+    static readonly Color Navy = Color.FromArgb(12, 20, 40); // #0c1428, page background
+    readonly WebView2 _web = new() { Dock = DockStyle.Fill, DefaultBackgroundColor = Navy };
+    bool _ready, _exiting;
     string? _pending;
 
     public event Action<PanelCommand>? Command;
-    /// <summary>WebView2 could not start (runtime missing, profile locked). The panel is unusable; dispose it.</summary>
+    /// <summary>WebView2 could not start (runtime missing, profile locked). The window is unusable; dispose it.</summary>
     public event Action<string>? Failed;
 
-    public WebPanel()
+    public MainWindow(Icon icon)
     {
-        FormBorderStyle = FormBorderStyle.None;
-        ShowInTaskbar = false;
-        TopMost = true;
-        StartPosition = FormStartPosition.Manual;
-        BackColor = Color.FromArgb(13, 13, 16);
+        Text = "victus-ctl";
+        Icon = icon;
+        BackColor = Navy;
         AutoScaleMode = AutoScaleMode.Dpi;
-        ClientSize = new Size(LogicalToDeviceUnits(360), LogicalToDeviceUnits(600));
+        StartPosition = FormStartPosition.CenterScreen;
+        ClientSize = new Size(LogicalToDeviceUnits(1000), LogicalToDeviceUnits(650));
+        MinimumSize = SizeFromClientSize(new Size(LogicalToDeviceUnits(900), LogicalToDeviceUnits(600)));
         Controls.Add(_web);
-        Deactivate += (_, _) => Hide();
+        FormClosing += (_, e) =>
+        {
+            if (_exiting || e.CloseReason != CloseReason.UserClosing) return;
+            e.Cancel = true; // X hides to tray
+            Hide();
+        };
         _ = InitSafeAsync();
+    }
+
+    /// <summary>Lets the next Close() really close (app exit).</summary>
+    public void AllowClose() => _exiting = true;
+
+    [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
+
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        // Dark title bar (Win10 20H1+) and navy caption (Win11); ignored where unsupported.
+        int dark = 1, caption = 0x0B | 0x15 << 8 | 0x30 << 16; // COLORREF of #0b1530
+        DwmSetWindowAttribute(Handle, 20, ref dark, sizeof(int));
+        DwmSetWindowAttribute(Handle, 35, ref caption, sizeof(int));
     }
 
     async Task InitSafeAsync()
@@ -65,7 +86,7 @@ public sealed class WebPanel : Form
 
     static string LoadPage()
     {
-        using var s = typeof(WebPanel).Assembly.GetManifestResourceStream("panel.html")
+        using var s = typeof(MainWindow).Assembly.GetManifestResourceStream("panel.html")
             ?? throw new InvalidOperationException("panel.html resource missing");
         using var r = new StreamReader(s);
         return r.ReadToEnd();
@@ -78,11 +99,10 @@ public sealed class WebPanel : Form
         else _pending = stateJson;
     }
 
-    public void ShowNearTray()
+    public void ShowAndFocus()
     {
-        var wa = Screen.PrimaryScreen!.WorkingArea;
-        Location = new Point(wa.Right - Width - 8, wa.Bottom - Height - 8);
         Show();
+        if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
         Activate();
         _web.Focus();
     }

@@ -15,7 +15,7 @@ internal static class Program
         if (!first) return 0;
 
         ApplicationConfiguration.Initialize();
-        var app = new TrayApp();
+        var app = new TrayApp(startHidden: args.Contains("--tray")); // autostart passes --tray
         void Release() { try { app.ReleaseFans(); } catch { } }
         AppDomain.CurrentDomain.UnhandledException += (_, _) => Release();
         AppDomain.CurrentDomain.ProcessExit += (_, _) => Release();

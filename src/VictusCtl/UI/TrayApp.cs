@@ -19,9 +19,10 @@ public sealed class TrayApp : ApplicationContext
     readonly NotifyIcon _tray;
     readonly Control _ui = new(); // marshals WMI/timer callbacks onto the UI thread
     readonly System.Windows.Forms.Timer _timer = new() { Interval = 2000 };
-    WebPanel? _panel; // created on first open, then kept alive hidden
+    readonly Icon _icon = AppIcon.Create();
+    MainWindow? _panel; // created on first open, then kept alive (X only hides it)
 
-    public TrayApp()
+    public TrayApp(bool startHidden = false)
     {
         _ = _ui.Handle;
         _fans = new FanController(_hw, _cfg.CurveFor) { ManualPercent = _cfg.ManualPercent };
@@ -33,8 +34,9 @@ public sealed class TrayApp : ApplicationContext
         _cfg.StartWithWindows = Autostart.IsEnabled(); // reflect the real task, never create it unasked
 
         var menu = new ContextMenuStrip();
+        menu.Items.Add("Aç", null, (_, _) => OpenPanel());
         menu.Items.Add("Çıkış", null, (_, _) => ExitThread());
-        _tray = new NotifyIcon { Icon = SystemIcons.Application, Text = "victus-ctl", Visible = true, ContextMenuStrip = menu };
+        _tray = new NotifyIcon { Icon = _icon, Text = "victus-ctl", Visible = true, ContextMenuStrip = menu };
         _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) OpenPanel(); };
 
         _key.Pressed += mods => _ui.BeginInvoke(() => Request(KeyMap.Next(_modes.Current, mods)));
@@ -51,13 +53,14 @@ public sealed class TrayApp : ApplicationContext
 
         SystemEvents.PowerModeChanged += OnPower;
         Request(_cfg.Mode, startup: true);
+        if (!startHidden) OpenPanel();
     }
 
     void OpenPanel()
     {
         if (_panel == null)
         {
-            _panel = new WebPanel();
+            _panel = new MainWindow(_icon);
             _panel.Command += OnCommand;
             _panel.Failed += msg =>
             {
@@ -69,7 +72,7 @@ public sealed class TrayApp : ApplicationContext
             };
         }
         Push();
-        _panel.ShowNearTray();
+        _panel.ShowAndFocus();
     }
 
     void OnCommand(PanelCommand c)
@@ -82,6 +85,14 @@ public sealed class TrayApp : ApplicationContext
             case "autostart" when c.On is bool on: OnAutostart(on); break;
             case "blockHub" when c.On is bool on: _cfg.BlockHub = on; _cfg.Save(Config.DefaultPath); break;
             case "hide": _panel?.Hide(); break;
+            case "curve" when c.Kind is CurveKind k && c.Points is { } pts:
+                _cfg.Curves[k] = pts.Select(p => new[] { p[0], p[1] }).ToList(); // Bridge already validated
+                _cfg.Save(Config.DefaultPath);
+                break;
+            case "curveReset" when c.Kind is CurveKind k:
+                _cfg.Curves[k] = Config.DefaultCurve(k);
+                _cfg.Save(Config.DefaultPath);
+                break;
         }
         Push(); // always re-sync: a cancelled dialog snaps the page's toggle back
     }
@@ -172,7 +183,7 @@ public sealed class TrayApp : ApplicationContext
             _fans.InSafety, _fans.Failed ? "Fan kontrolü durdu, fanlar maksimumda." : null, rpm,
             _cfg.Curves[curve],
             r.CpuTemp is not (> 0 and < 120) ? null : _cfg.FanControl ? _fans.LastEffectiveTemp : _cfg.CurveFor(curve).EffectiveTemp(r),
-            _cfg.StartWithWindows, _cfg.BlockHub);
+            _cfg.StartWithWindows, _cfg.BlockHub, _cfg.Curves, curve);
         try { _panel.Push(Bridge.ToStateJson(snap)); } catch { }
     }
 
@@ -190,6 +201,7 @@ public sealed class TrayApp : ApplicationContext
         _timer.Stop();
         _key.Dispose();
         ReleaseFans();
+        _panel?.AllowClose();
         _panel?.Dispose();
         _tray.Visible = false;
         _tray.Dispose();
