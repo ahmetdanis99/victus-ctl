@@ -51,6 +51,7 @@ public static class Probe
         // Ctrl+C skips finally blocks: never leave fans at a test level.
         Console.CancelKeyPress += (_, _) => { try { Q(BiosCodes.MaxFanSet, new byte[] { 1 }, 0); } catch { } };
         if (args.Length > 1 && args[1] == "key") { Key(); return 0; }
+        if (args.Length > 1 && args[1] == "status") { Status(); return 0; }
 
         Console.WriteLine("== read-only ==");
         Try("fan count", () => Q(BiosCodes.FanCount, Array.Empty<byte>(), 4));
@@ -123,6 +124,23 @@ public static class Probe
         public override void Write(char c) { a.Write(c); b.Write(c); }
         public override void Write(string? s) { a.Write(s); b.Write(s); }
         public override void WriteLine(string? s) { a.WriteLine(s); b.WriteLine(s); }
+    }
+
+    /// <summary>Read-only: sends no write command. Samples fan state and temps 10 times, 1 s apart.</summary>
+    private static void Status()
+    {
+        Console.WriteLine("== status (salt okuma, fanlara yazmaz) ==");
+        var sensors = new Sensors();
+        for (int i = 0; i < 10; i++)
+        {
+            var r = sensors.Read(true);
+            Console.Write($"{DateTime.Now:HH:mm:ss} cpu={r.CpuTemp:0.0} gpu={r.GpuTemp:0.0} load={r.CpuLoad:0}% ");
+            Try("maxfan", () => Q(BiosCodes.MaxFanGet, Array.Empty<byte>(), 4));
+            Try("  level", () => Q(BiosCodes.FanLevelGet, Array.Empty<byte>(), 128));
+            Try("  speed", () => Q(BiosCodes.FanSpeedGet, Array.Empty<byte>(), 128));
+            Thread.Sleep(1000);
+        }
+        Console.WriteLine("done. Press Enter."); Console.ReadLine();
     }
 
     private static void Key()
