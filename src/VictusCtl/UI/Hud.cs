@@ -77,6 +77,33 @@ public static class Hud
             float s = DeviceDpi / 96f;
             _value = new Font("Segoe UI Semibold", 18f * s, GraphicsUnit.Pixel);
             _label = new Font("Segoe UI", 12f * s, GraphicsUnit.Pixel);
+            // Parked over the taskbar (user's choice), every click elsewhere lets the shell raise the taskbar above us;
+            // re-raise as soon as the foreground window changes, and once more after the shell settles.
+            _raiseLater.Tick += (_, _) => { _raiseLater.Stop(); RaiseTop(); };
+            _onForeground = (_, _, _, _, _, _, _) => { RaiseTop(); _raiseLater.Stop(); _raiseLater.Start(); };
+            _hook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, IntPtr.Zero, _onForeground, 0, 0, 0);
+        }
+
+        delegate void WinEventProc(IntPtr hook, uint ev, IntPtr hwnd, int obj, int child, uint thread, uint time);
+        [DllImport("user32.dll")] static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr mod, WinEventProc proc, uint pid, uint tid, uint flags);
+        [DllImport("user32.dll")] static extern bool UnhookWinEvent(IntPtr hook);
+        const uint EVENT_SYSTEM_FOREGROUND = 3;
+        readonly WinEventProc _onForeground; // kept in a field: the hook must not lose its delegate to the GC
+        readonly IntPtr _hook;
+        readonly System.Windows.Forms.Timer _raiseLater = new() { Interval = 150 };
+
+        // Topmost again without activating: Form.TopMost = true activated the HUD (closed the tray menu, fought clicks).
+        void RaiseTop()
+        {
+            if (IsHandleCreated && Visible)
+                SetWindowPos(Handle, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (_hook != IntPtr.Zero) UnhookWinEvent(_hook);
+            if (disposing) _raiseLater.Dispose();
+            base.Dispose(disposing);
         }
 
         protected override bool ShowWithoutActivation => true;
@@ -145,9 +172,7 @@ public static class Hud
                 if (at != Location) Location = at;
             }
             if (!Visible) Show();
-            // Games that take topmost can push us down, so re-assert each update — but with NOACTIVATE.
-            // Form.TopMost = true activated the HUD every second: it closed the tray menu and fought other windows.
-            SetWindowPos(Handle, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+            RaiseTop(); // games that take topmost can push us down: re-assert each update too
             Invalidate();
         }
 
