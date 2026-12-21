@@ -1,9 +1,14 @@
-## victus-ctl 1.0.3 — Windows
+## victus-ctl 1.0.4 — Windows
 
 OMEN Gaming Hub yerine hafif, reklamsız kontrol uygulaması (HP Victus).
 
+### Yenilikler (1.0.4)
+- Masaüstü ve Başlat menüsü kısayolunun simgesi de seçtiğiniz logoya göre değişir
+- Görev çubuğu simgesi seçilen logoyu gösterir
+- Oyun overlay'i görev çubuğunun üstüne konduğunda tıklamalarda kaybolmaz; tepsi menüsü artık kapanmaz
+
 ### Kurulum (Windows 11, x64)
-1. Aşağıdan **victus-ctl-setup-1.0.3.exe** dosyasını indirin.
+1. Aşağıdan **victus-ctl-setup-1.0.4.exe** dosyasını indirin.
 2. Çalıştırın. Windows "bilinmeyen yayımcı" uyarısı gösterirse: **Ek bilgi → Yine de çalıştır** (dosya imzasız).
 3. Kurulum yönetici izni ister (BIOS erişimi için gerekli).
 
@@ -23,3 +28,4 @@ OMEN Gaming Hub yerine hafif, reklamsız kontrol uygulaması (HP Victus).
 - Fan kontrolü deneyseldir ve varsayılan olarak kapalıdır. Kullanım riski size aittir.
 
 Resmî bir HP ürünü değildir. HP, OMEN ve Victus, HP Inc.'in ticari markalarıdır.
+
