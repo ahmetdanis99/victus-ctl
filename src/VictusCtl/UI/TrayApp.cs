@@ -48,7 +48,7 @@ public sealed class TrayApp : ApplicationContext
         // Step from Target (last pressed), not Current (last applied): presses during a ~1 s apply must not lag.
         _key.Pressed += mods => _ui.BeginInvoke(() =>
         {
-            if (mods.HasFlag(Modifiers.Alt)) { SetHud(!_cfg.HudOn); Osd.Show("OVERLAY", _cfg.HudOn ? "açık" : "kapalı"); }
+            if (mods.HasFlag(Modifiers.Alt)) SetHud(!_cfg.HudOn); // the HUD appearing/disappearing is the feedback
             else Request(KeyMap.Next(_modes.Target, mods));
         });
         _key.Start();
@@ -71,6 +71,7 @@ public sealed class TrayApp : ApplicationContext
             else try { r = _hw.Read(); } catch { r = new(null, null, 0, 0); }
             Hud.Show(Hud.Format(r, _hw.DgpuOn, _fps.ForegroundFps()));
         };
+        if (_cfg is { HudX: int hx, HudY: int hy }) Hud.Position = new Point(hx, hy);
         if (_cfg.HudOn) SetHud(true);
 
         SystemEvents.PowerModeChanged += OnPower;
@@ -97,7 +98,19 @@ public sealed class TrayApp : ApplicationContext
             if (!_fpsStarted) { _fps.Start(); _fpsStarted = true; } // ETW session stays up once started
             _hudTimer.Start();
         }
-        else { _hudTimer.Stop(); Hud.Hide(); }
+        else { SetHudMove(false); _hudTimer.Stop(); Hud.Hide(); }
+    }
+
+    bool _hudMoving;
+
+    void SetHudMove(bool on)
+    {
+        if (on == _hudMoving) return;
+        if (on && !_cfg.HudOn) SetHud(true);
+        _hudMoving = on;
+        Hud.Edit(on,
+            moved: p => { _cfg.HudX = p.X; _cfg.HudY = p.Y; _cfg.Save(Config.DefaultPath); },
+            done: () => { _hudMoving = false; Push(); }); // double-click on the HUD ends editing
     }
 
     MainWindow Host(bool compact)
@@ -143,6 +156,7 @@ public sealed class TrayApp : ApplicationContext
             case "hide": _popup?.Hide(); break; // only the compact popup sends hide (Esc)
             case "openWindow": OpenPanel(); return;
             case "hud" when c.On is bool on: SetHud(on); break;
+            case "hudMove" when c.On is bool on: SetHudMove(on); break;
             case "curve" when c.Kind is CurveKind k && c.Points is { } pts:
                 _cfg.Curves[k] = pts.Select(p => new[] { p[0], p[1] }).ToList(); // Bridge already validated
                 _cfg.Save(Config.DefaultPath);
@@ -243,7 +257,7 @@ public sealed class TrayApp : ApplicationContext
             _fans.InSafety, _fans.Failed ? "Fan kontrolü durdu, fanlar maksimumda." : null, rpm,
             _cfg.Curves[curve],
             r.CpuTemp is not (> 0 and < 120) ? null : _cfg.FanControl ? _fans.LastEffectiveTemp : _cfg.CurveFor(curve).EffectiveTemp(r),
-            _cfg.StartWithWindows, _cfg.BlockHub, _cfg.Curves, curve, HudOn: _cfg.HudOn);
+            _cfg.StartWithWindows, _cfg.BlockHub, _cfg.Curves, curve, HudOn: _cfg.HudOn, HudMoving: _hudMoving);
         var json = Bridge.ToStateJson(snap);
         try { _panel?.Push(json); } catch { }
         try { _popup?.Push(json); } catch { }

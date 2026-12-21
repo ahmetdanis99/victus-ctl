@@ -21,6 +21,9 @@ public class Config
     public bool BlockHub { get; set; } = true;
     /// <summary>Always-on-top game HUD (CPU/GPU load and temp, FPS).</summary>
     public bool HudOn { get; set; }
+    /// <summary>HUD position in screen pixels; null = top-left default.</summary>
+    public int? HudX { get; set; }
+    public int? HudY { get; set; }
     public int? ManualPercent { get; set; }
     public bool StartWithWindows { get; set; } = true;
     public double LoadWeight { get; set; } = 0.15;

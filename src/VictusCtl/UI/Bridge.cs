@@ -12,7 +12,7 @@ public record PanelSnapshot(
     bool FanSafety, string? FanError, (int Cpu, int Gpu) Rpm, IReadOnlyList<double[]> FanCurve,
     double? EffectiveTemp, bool StartWithWindows, bool BlockHub,
     IReadOnlyDictionary<CurveKind, List<double[]>>? FanCurves = null, CurveKind ActiveCurve = CurveKind.Normal,
-    double FanFloorStopBelow = 50, double FanFloor = 20, bool HudOn = false);
+    double FanFloorStopBelow = 50, double FanFloor = 20, bool HudOn = false, bool HudMoving = false);
 
 public static class Bridge
 {
@@ -42,6 +42,7 @@ public static class Bridge
                 case "autostart":
                 case "blockHub":
                 case "hud":
+                case "hudMove":
                     if (!root.TryGetProperty("on", out var o) ||
                         (o.ValueKind != JsonValueKind.True && o.ValueKind != JsonValueKind.False)) return null;
                     return new PanelCommand(type, On: o.GetBoolean());
@@ -109,5 +110,6 @@ public static class Bridge
         startWithWindows = s.StartWithWindows,
         blockHub = s.BlockHub,
         hudOn = s.HudOn,
+        hudMoving = s.HudMoving,
     });
 }
