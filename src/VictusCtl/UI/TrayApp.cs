@@ -55,7 +55,7 @@ public sealed class TrayApp : ApplicationContext
             {
                 var queued = System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
                 if (mods.HasFlag(Modifiers.Alt)) SetHud(!_cfg.HudOn); // the HUD appearing/disappearing is the feedback
-                else Request(KeyMap.Next(_modes.Target, mods));
+                else Request(KeyMap.Next(_modes.Target, mods), osd: true);
                 LagLog($"key {mods}: wait {queued:0} ms, shown {System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds:0} ms");
             });
         };
@@ -212,18 +212,19 @@ public sealed class TrayApp : ApplicationContext
         Push(); // always re-sync: a cancelled dialog snaps the page's toggle back
     }
 
-    async void Request(Mode m, bool startup = false)
+    // osd: only OMEN-key changes show the on-screen label; the panel already shows the mode where you clicked.
+    async void Request(Mode m, bool startup = false, bool osd = false)
     {
         // Overlay first, hardware after: applying takes ~1 s and the user felt the lag. Eco asks first, so it shows on success.
-        if (m != Mode.Eco) ShowOsd(m);
+        if (osd && m != Mode.Eco) ShowOsd(m);
         try
         {
             if (startup) { await _modes.ReapplyAsync(); OnChanged(m); }
-            else if (await _modes.RequestAsync(m) && m == Mode.Eco) ShowOsd(m);
+            else if (await _modes.RequestAsync(m) && osd && m == Mode.Eco) ShowOsd(m);
         }
         catch (Exception ex)
         {
-            Osd.Show("HATA", $"{m} uygulanamadı");
+            if (osd) Osd.Show("HATA", $"{m} uygulanamadı");
             Balloon($"Mod uygulanamadı ({m}): {ex.Message}");
         }
         Push();
