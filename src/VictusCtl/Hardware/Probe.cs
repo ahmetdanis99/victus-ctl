@@ -53,6 +53,7 @@ public static class Probe
         if (args.Length > 1 && args[1] == "key") { Key(); return 0; }
         if (args.Length > 1 && args[1] == "status") { Status(); return 0; }
         if (args.Length > 1 && args[1] == "fps") { FpsDiag(); return 0; }
+        if (args.Length > 1 && args[1] == "fancal") { FanCal(); return 0; }
 
         Console.WriteLine("== read-only ==");
         Try("fan count", () => Q(BiosCodes.FanCount, Array.Empty<byte>(), 4));
@@ -175,6 +176,55 @@ public static class Probe
             Console.WriteLine($"  pid {pid} {name}: {n / 10.0:0} fps");
         }
         Console.WriteLine("done. Press Enter."); Console.ReadLine();
+    }
+
+    static string Levels() => Hex(HpBios.Call(BiosCodes.Command, BiosCodes.FanLevelGet, Array.Empty<byte>(), 128).Data);
+
+    /// <summary>Holds level n for 8 s while watching temp every second; false = too hot, aborted.</summary>
+    static bool Hold(byte n)
+    {
+        Q(BiosCodes.FanLevelSet, new[] { n, n }, 0);
+        for (int i = 0; i < 8; i++) { Thread.Sleep(1000); if (!Safe()) return false; }
+        Console.WriteLine($"  set {n} ({n * 100} rpm hedef) → okunan {Levels()}");
+        return true;
+    }
+
+    /// <summary>
+    /// Sound calibration at 2000–5000 rpm, then: does a thermal-policy write cancel our fan level (seen 2026-12-21),
+    /// and does a max-fan on/off pulse give control back? Always ends at max fan; victus-ctl takes over on start.
+    /// </summary>
+    private static void FanCal()
+    {
+        Console.WriteLine("== fancal: victus-ctl kapalı olmalı; her adımda sıcaklık izlenir ==");
+        if (!Safe()) { Console.WriteLine("Press Enter."); Console.ReadLine(); return; }
+        var notes = new List<string>();
+        try
+        {
+            Q(BiosCodes.MaxFanSet, new byte[] { 0 }, 0);
+            foreach (byte n in new byte[] { 20, 30, 40, 50 })
+            {
+                if (!Hold(n)) return;
+                Console.Write($"  {n * 100} rpm sesi? 1=duyulmuyor 2=sessiz 3=orta 4=yüksek 5=çok yüksek: ");
+                notes.Add($"{n * 100} rpm → ses {Console.ReadLine()?.Trim()}");
+            }
+            Console.WriteLine("== termal mod yazınca fan seviyesi korunuyor mu? ==");
+            if (!Hold(25)) return;
+            Q(BiosCodes.ThermalSet, new byte[] { 0xFF, BiosCodes.ThermalDefault, 0, 0 }, 0);
+            Console.WriteLine("  termal Default yazıldı");
+            if (!Hold(25)) return;
+            Console.WriteLine("== max fan aç/kapa sonrası kontrol geri geliyor mu? ==");
+            Q(BiosCodes.MaxFanSet, new byte[] { 1 }, 0); Thread.Sleep(2000);
+            Q(BiosCodes.MaxFanSet, new byte[] { 0 }, 0);
+            if (!Hold(25)) return;
+        }
+        catch (Exception e) { Console.WriteLine($"hata: {e.Message}"); }
+        finally
+        {
+            try { Q(BiosCodes.MaxFanSet, new byte[] { 1 }, 0); } catch { }
+            foreach (var n in notes) Console.WriteLine(n);
+            Console.WriteLine("Fanlar maksimumda bırakıldı; victus-ctl açılınca kontrolü geri alır. Press Enter.");
+            Console.ReadLine();
+        }
     }
 
     private static void Key()
