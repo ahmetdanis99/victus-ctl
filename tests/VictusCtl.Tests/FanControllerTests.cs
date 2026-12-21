@@ -140,6 +140,40 @@ public class FanControllerTests
         Assert.Equal(new[] { "SetFanLevel(28,28)" }, hw.Calls);
     }
 
+    // Hardware: levels below ~19 (1900 rpm) were never verified to keep the fan spinning; a running fan never goes below MinFanLevel.
+    [Fact] public void Tick_RunningLevel_NotBelowMinFanLevel()
+    {
+        var (hw, fc) = Make();
+        hw.MinFanLevelValue = 15;
+        hw.Reading = new(55, null, 0, 0); // Normal curve ≈ 32 % of 50 → 16; floor 20 % → 10 would be too low
+        fc.ManualPercent = 20;
+        fc.Tick();
+        Assert.Equal(new[] { "SetFanLevel(15,15)" }, hw.Calls);
+    }
+
+    [Fact] public void Tick_StoppedFan_StaysZero_EvenWithMinFanLevel()
+    {
+        var (hw, fc) = Make();
+        hw.MinFanLevelValue = 15;
+        hw.Reading = new(40, null, 0, 0); // below 46 °C: floor 0
+        fc.ManualPercent = 0;
+        fc.Tick();
+        Assert.Equal(new[] { "SetFanLevel(0,0)" }, hw.Calls);
+    }
+
+    // fan.log 2026-12-21: level flipped 26↔36 every few seconds from load bursts; one spike must not jump the fan.
+    [Fact] public void Tick_SingleLoadSpike_IsSmoothed()
+    {
+        var (hw, fc) = Make();
+        hw.Reading = new(60, null, 0, 0); // Normal 60 °C → 35 % → 18
+        fc.Tick();
+        hw.Calls.Clear();
+        hw.Reading = new(60, null, 100, 0); // raw would be eff 75 → 65 % → 33
+        fc.Tick();
+        var level = int.Parse(hw.Calls.Single().Split('(', ',')[1]);
+        Assert.InRange(level, 19, 24); // a quarter of the spike, not all of it
+    }
+
     [Fact] public void Tick_ExposesLastReading()
     {
         var (hw, fc) = Make();

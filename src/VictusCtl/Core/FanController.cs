@@ -7,6 +7,8 @@ public class FanController(IHardware hw, Func<CurveKind, FanCurve> curves)
     const double SafetyOn = 95, SafetyOff = 85, Hysteresis = 4;
     static readonly TimeSpan Resend = TimeSpan.FromSeconds(60);
 
+    const double LoadAlpha = 0.25;
+    double? cpuLoad, gpuLoad;
     bool safety;
     bool clearMax; // after a release (max fan on) the curve has no effect until max fan is cleared
     int? lastLevel;
@@ -80,14 +82,17 @@ public class FanController(IHardware hw, Func<CurveKind, FanCurve> curves)
             clearMax = false;
         }
 
-        var eff = curves(Curve).EffectiveTemp(r);
+        // Smooth load (EMA, ~8 s at 2 s ticks): a single burst must not surge the fans. Temperature stays raw.
+        cpuLoad = cpuLoad is double c0 ? c0 + LoadAlpha * (r.CpuLoad - c0) : r.CpuLoad;
+        gpuLoad = gpuLoad is double g0 ? g0 + LoadAlpha * (r.GpuLoad - g0) : r.GpuLoad;
+        var eff = curves(Curve).EffectiveTemp(r with { CpuLoad = cpuLoad.Value, GpuLoad = gpuLoad.Value });
         LastEffectiveTemp = eff;
         // Smart floor on the raw (not load-boosted) temp: 20 % from 50 °C, back to 0 % only below 46 °C.
         if (raw >= StopBelow) CurrentFloor = MinPercent;
         else if (raw < StopOff) CurrentFloor = 0;
         var percent = Math.Max(ManualPercent ?? curves(Curve).PercentFor(eff), CurrentFloor);
         var level = percent <= 0 ? 0
-            : Math.Max(1, (int)Math.Round(percent / 100 * hw.MaxFanLevel, MidpointRounding.AwayFromZero));
+            : Math.Max(Math.Max(1, hw.MinFanLevel), (int)Math.Round(percent / 100 * hw.MaxFanLevel, MidpointRounding.AwayFromZero));
 
         if (ManualPercent is null && lastLevel is int last && level < last && eff > raiseTemp - Hysteresis)
             level = last;

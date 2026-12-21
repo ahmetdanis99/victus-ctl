@@ -10,6 +10,8 @@ public interface IHardware
     SensorReading Read();
     (int Cpu, int Gpu) FanRpm();
     int MaxFanLevel { get; }
+    /// <summary>Lowest level a running fan is sent (0 = no minimum). Level 0 (stop) is still allowed below 46 °C.</summary>
+    int MinFanLevel { get; }
     void SetFanLevel(int cpu, int gpu);
     void SetMaxFan(bool on);
     void ReleaseFanControl();

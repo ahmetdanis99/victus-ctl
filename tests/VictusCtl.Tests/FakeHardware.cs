@@ -8,6 +8,8 @@ public class FakeHardware : IHardware
     public List<string> Calls { get; } = new();
     public SensorReading Reading { get; set; } = new(50, null, 0, 0);
     public int MaxFanLevel => 50;
+    public int MinFanLevelValue { get; set; }
+    public int MinFanLevel => MinFanLevelValue;
     public bool DgpuOn { get; set; } = true;
     public List<string> Processes { get; } = new();
     public bool ThrowOnSetFanLevel { get; set; }

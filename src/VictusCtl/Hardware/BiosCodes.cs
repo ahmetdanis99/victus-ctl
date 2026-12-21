@@ -22,7 +22,8 @@ internal static class BiosCodes
     public const byte ThermalQuiet = 0x03;       // candidate, confirm by probe (hp-wmi Victus eco/quiet)
     public static readonly byte[] ThermalV1 = { 0x30, 0x31, 0x50 }; // candidate, confirm by probe (V1 boards: default/performance/quiet)
 
-    public const int MaxFanLevelFallback = 55;   // candidate, confirm by probe (OmenMon fan level range ~0-55)
+    public const int MaxFanLevelFallback = 45;   // measured 2026-12-21: level 50 requested → 4500/4300 rpm (hardware ceiling)
+    public const int MinRunLevel = 15;           // 1500 rpm; lowest verified running level was 19, below 15 is untested
 
     // OMEN key, hpqBEvnt
     public const int OmenKeyEventId = 29;        // candidate, confirm by probe (hp-wmi HPWMI_OMEN_KEY = 0x1D)

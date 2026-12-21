@@ -22,6 +22,7 @@ public class VictusHardware : IHardware
     }
 
     public int MaxFanLevel => BiosCodes.MaxFanLevelFallback;
+    public int MinFanLevel => BiosCodes.MinRunLevel;
     public bool DgpuOn { get; private set; }
 
     public SensorReading Read() => _sensors.Read(DgpuOn);
