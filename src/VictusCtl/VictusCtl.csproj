@@ -7,7 +7,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>victus-ctl</AssemblyName>
-    <Version>1.0.6</Version>
+    <Version>1.0.7</Version>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <RootNamespace>VictusCtl</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>

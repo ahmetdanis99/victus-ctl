@@ -35,6 +35,14 @@ public static class Hud
     public static Point Clamp(Point p, Size s, Rectangle wa) =>
         new(Math.Clamp(p.X, wa.Left, Math.Max(wa.Left, wa.Right - s.Width)), Math.Clamp(p.Y, wa.Top, Math.Max(wa.Top, wa.Bottom - s.Height)));
 
+    /// <summary>
+    /// Where the HUD may sit. Over the taskbar the shell raises the taskbar above us on every click (verified 2026-12-22),
+    /// so on the desktop it stays in the work area. A fullscreen window in front (a game) hides the taskbar:
+    /// then the whole screen is fine, and a HUD parked at the bottom goes all the way down.
+    /// </summary>
+    public static Rectangle Area(Rectangle bounds, Rectangle workingArea, Rectangle? foreground) =>
+        foreground is { } f && f.Contains(bounds) ? bounds : workingArea;
+
     /// <summary>Saved position (null = top-left). Must be set on the UI thread.</summary>
     public static Point? Position { get; set; }
 
@@ -77,6 +85,22 @@ public static class Hud
             float s = DeviceDpi / 96f;
             _value = new Font("Segoe UI Semibold", 18f * s, GraphicsUnit.Pixel);
             _label = new Font("Segoe UI", 12f * s, GraphicsUnit.Pixel);
+        }
+
+        [StructLayout(LayoutKind.Sequential)] struct RECT { public int L, T, R, B; }
+        [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int n);
+
+        // The foreground window's rectangle, or null for the desktop itself (Progman/WorkerW cover the screen too).
+        static Rectangle? ForegroundRect()
+        {
+            var h = GetForegroundWindow();
+            if (h == IntPtr.Zero || !GetWindowRect(h, out var r)) return null;
+            var cls = new System.Text.StringBuilder(32);
+            GetClassName(h, cls, cls.Capacity);
+            if (cls.ToString() is "Progman" or "WorkerW") return null;
+            return Rectangle.FromLTRB(r.L, r.T, r.R, r.B);
         }
 
         // Topmost again without activating: Form.TopMost = true activated the HUD (closed the tray menu, fought clicks).
@@ -145,9 +169,8 @@ public static class Hud
                 using var path = Round(new Rectangle(Point.Empty, Size), (int)(10 * S));
                 Region = new Region(path);
             }
-            // WorkingArea, not Bounds: over the taskbar the shell raises the taskbar above us on every click (verified
-            // 2026-12-22: flicker stopped once the HUD sat just above it). Dragged to the bottom, it rests on the taskbar's edge.
-            var screen = Screen.PrimaryScreen!.WorkingArea;
+            var primary = Screen.PrimaryScreen!;
+            var screen = Area(primary.Bounds, primary.WorkingArea, ForegroundRect());
             if (!_dragging)
             {
                 var at = Clamp(Position ?? new Point(screen.Left + (int)(12 * S), screen.Top + (int)(12 * S)), Size, screen);
