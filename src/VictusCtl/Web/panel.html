@@ -8,312 +8,219 @@
 <title>victus-ctl</title>
 <style>
 :root{
-  --bg:#070d1f; --bg-2:#0b1530; --s1:#0f1a38; --s2:#142249; --s3:#1c2c5a;
-  --line:rgba(120,150,230,.14); --line-2:rgba(120,150,230,.24);
-  --text:#eef2ff; --muted:#a9b4d6; --muted-s:#b4bede;
-  --grad:linear-gradient(90deg,#ff1a00,#ff6a00 55%,#ffb800);
-  --heat:linear-gradient(90deg,#ffb800,#ff6a00 55%,#ff1a00);
-  --o:#ff6a00; --focus:#ff8a1f; --on-accent:#1a0700;
-  --amber:#ffb800; --hot:#ff4d4d; --danger-ink:#16040a;
-  --ease:cubic-bezier(.2,.8,.2,1);
+  --bg:#0c1428; --raised:#131d38; --hover:#101a33; --line:#1a2440;
+  --text:#dfe5f5; --muted:#8a95b5; --label:#7a86a6;
+  --orange:#ff6a00; --stroke:#ff7a1a; --focus:#ff8a1f;
+  --amber:#ffb800; --red:#ff4d4d;
   --font:"Segoe UI Variable","Segoe UI",system-ui,sans-serif;
+  --ease:cubic-bezier(.2,.8,.2,1);
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden;background:var(--bg)}
-main{position:relative;height:100%;display:flex;flex-direction:column;gap:10px;padding:12px 16px}
-body{
-  font:13px/1.35 var(--font);color:var(--text);
-  -webkit-font-smoothing:antialiased;user-select:none;cursor:default;
-  font-variant-numeric:tabular-nums;
-  background:
-    radial-gradient(240px 170px at 100% -8%, rgba(255,106,0,var(--glow,.10)), transparent 70%),
-    radial-gradient(320px 220px at -10% 110%, rgba(40,80,200,.16), transparent 70%),
-    linear-gradient(180deg,var(--bg-2),var(--bg));
-}
-body[data-mode="Eco"]{--glow:.05} body[data-mode="Quiet"]{--glow:.04}
-body[data-mode="Default"]{--glow:.09} body[data-mode="Performance"]{--glow:.16}
-button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+body{font:13px/1.4 var(--font);color:var(--text);-webkit-font-smoothing:antialiased;user-select:none;cursor:default;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 [hidden]{display:none!important}
 :focus{outline:none}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-svg{display:block;flex:none}
-.label{font-size:10.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--muted-s)}
+svg{display:block}
+.label{font-size:10.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--label)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
-/* ---------- header ---------- */
-header{flex:none}
-.top{display:flex;align-items:center;gap:8px;height:24px;padding-right:32px}
-.mark{width:18px;height:12px}
-.brand{position:relative;font-size:11.5px;font-weight:300;letter-spacing:.35em;color:var(--text);padding-bottom:3px}
-.brand::after{content:"";position:absolute;left:0;right:.35em;bottom:0;height:1.5px;border-radius:1px;background:var(--grad)}
-.brand b{font-weight:300;color:var(--o)}
-.chip-demo{font-size:9px;font-weight:700;letter-spacing:.14em;color:var(--muted-s);border:1px solid var(--line-2);border-radius:4px;padding:0 5px;line-height:14px}
-.close{position:absolute;top:12px;right:12px;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--muted);transition:background .15s,color .15s}
-.close:hover{background:var(--s2);color:var(--text)}
-.close:active{transform:scale(.94)}
-.close:focus-visible{outline-offset:0}
-h1{font-size:35px;line-height:36px;font-weight:650;letter-spacing:-.035em;margin:4px 0 2px;white-space:nowrap}
-.hint{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:4px;flex-wrap:nowrap;white-space:nowrap}
-kbd{font:600 10px/1 var(--font);letter-spacing:.03em;color:var(--text);background:var(--s1);border:1px solid var(--line-2);border-bottom-width:2px;border-radius:4px;padding:2px 4px}
-kbd i{font-style:normal;color:var(--muted);margin:0 1px}
-.dot{color:var(--muted);margin:0 1px}
+main{height:100%;display:grid;grid-template-columns:200px 1fr}
 
-/* ---------- mode switcher ---------- */
-.modes{flex:none;position:relative;display:grid;grid-template-columns:repeat(4,1fr);height:52px;padding:4px;background:var(--s1);border:1px solid var(--line);border-radius:18px}
-.modes .ind{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/4);border-radius:14px;background:var(--grad);
-  box-shadow:0 8px 20px -8px rgba(255,90,0,.7);transform:translateX(calc(var(--i,2)*100%));transition:transform 220ms var(--ease)}
-.modes:not([style]) .ind{opacity:0}
-.mode{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:14px;
-  color:var(--muted-s);font-size:11px;font-weight:600;letter-spacing:.01em;transition:color .2s,background .15s}
-.mode:hover{color:#ffc56b;background:rgba(255,106,0,.10);box-shadow:inset 0 0 0 1px rgba(255,138,31,.5)}
-.mode[aria-pressed="true"]{color:var(--on-accent);font-weight:700;background:none;box-shadow:none}
-.mode:active{transform:scale(.96)}
-.mode:focus-visible{outline-offset:2px}
-
-/* ---------- temps ---------- */
-.temps{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.card{background:var(--s1);border:1px solid var(--line);border-radius:14px}
-.temp{padding:10px 12px}
-.temp .row{display:flex;justify-content:space-between;align-items:baseline}
-.temp .load{font-size:11px;color:var(--muted-s)}
-.temp .val{margin-top:2px;display:flex;align-items:baseline;gap:3px;height:28px}
-.temp .num{font-size:24px;font-weight:600;letter-spacing:-.02em;line-height:28px;transition:color .3s}
-.temp .unit{font-size:12px;color:var(--muted-s)}
-.temp.off .num{font-size:15px;color:var(--muted-s);font-weight:500;letter-spacing:0}
-.temp.off .unit,.temp.na .unit{display:none}
-.temp.na .num{color:var(--muted-s)}
-.bar{position:relative;margin-top:6px;height:4px;border-radius:2px;background:rgba(120,150,230,.14);overflow:hidden}
-/* the heat gradient spans the full track; the fill reveals it, so hotter = redder */
-.bar i{position:absolute;inset:0 auto 0 0;width:0;border-radius:2px;overflow:hidden;transition:width 400ms var(--ease)}
-.bar i::before{content:"";position:absolute;top:0;bottom:0;left:0;width:var(--track,150px);background:var(--heat)}
-.warn .num{color:var(--amber)}
-.hot .num{color:var(--hot)}
-
-/* ---------- fan ---------- */
-.fan{position:relative;overflow:hidden;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;padding:12px;transition:border-color .3s}
-.fan.safety{border-color:rgba(255,77,77,.55)}
-.fan-head{display:flex;align-items:center;gap:8px;height:20px;flex:none}
-.fan-head svg{color:var(--muted-s);transition:color .3s}
-.fan.on .fan-head svg{color:var(--o)}
-.status{margin-left:auto;font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--muted-s);border:1px solid var(--line-2);border-radius:999px;padding:1px 8px;line-height:16px}
-.fan.on .status{color:#ffc56b;border-color:rgba(255,138,31,.45)}
-.fan.safety .status{color:var(--danger-ink);background:var(--hot);border-color:var(--hot)}
-
-.ghost{position:absolute;right:-22px;top:-6px;color:rgba(150,175,255,.08);animation:spin 24s linear infinite;pointer-events:none}
-.fan-off>*:not(.ghost){position:relative}
-.fan-off{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:8px 0}
-.fan-off h2{font-size:17px;font-weight:600;letter-spacing:-.015em}
-.fan-off p{font-size:12px;color:var(--muted-s);max-width:220px}
-.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
-.tile{background:var(--s2);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
-.tile .k{display:flex;align-items:center;gap:5px}
-.tile .k svg{color:var(--muted-s)}
-.tile .v{font-size:20px;font-weight:600;letter-spacing:-.02em;line-height:24px;margin-top:2px}
-.tile .v small{font-size:11px;font-weight:500;color:var(--muted-s);margin-left:3px;letter-spacing:0}
-.fan-on{flex:1;min-height:0;display:none;flex-direction:column;gap:10px;padding:10px 0 10px}
-.fan.on .fan-on{display:flex} .fan.on .fan-off{display:none}
-
-.alert{display:none;flex:none;align-items:flex-start;gap:8px;border-radius:10px;padding:5px 10px;font-size:12px}
-.alert.show{display:flex}
-.alert.safe{background:var(--hot);color:var(--danger-ink)}
-.alert.safe strong{font-weight:700;letter-spacing:.06em}
-.alert.err{background:rgba(255,77,77,.12);color:#ffb0b0;border:1px solid rgba(255,77,77,.3)}
-.alert small{display:block;font-size:11px;font-weight:500;letter-spacing:0;line-height:1.25}
-.alert.safe div{min-width:0}
-.alert svg{margin-top:1px}
-
-.ctl{display:grid;grid-template-columns:124px 1fr;gap:12px;align-items:center;height:32px;flex:none}
-.seg{position:relative;display:grid;grid-template-columns:1fr 1fr;height:32px;padding:3px;background:var(--s2);border:1px solid var(--line);border-radius:10px;transition:opacity .2s}
-.seg .ind{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/2);border-radius:7px;background:var(--s3);box-shadow:inset 0 0 0 1px rgba(255,138,31,.45);
-  transform:translateX(calc(var(--i,0)*100%));transition:transform 200ms var(--ease)}
-.seg button{position:relative;z-index:1;font-size:12px;font-weight:600;color:var(--muted-s);border-radius:7px;transition:color .2s}
-.seg button:hover{color:var(--text);background:rgba(120,150,230,.12)}
-.seg button[aria-pressed="true"]:hover{background:none}
-.seg button[aria-pressed="true"]{color:#ffc56b}
-.seg button:focus-visible{outline-offset:-1px}
-.seg.disabled{opacity:.4}
-.seg.disabled button{cursor:not-allowed}
-.seg.disabled button:hover{background:none;color:var(--muted-s)}
-.manual-box{display:flex;align-items:center;gap:10px;min-width:0}
-.manual-box.disabled{opacity:.4;pointer-events:none}
-.pct{font-size:14px;font-weight:600;width:40px;text-align:right;flex:none}
-.auto-note{font-size:12px;color:var(--muted-s);white-space:nowrap}
-.auto-note b{color:var(--text);font-weight:600}
-input[type=range]{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:20px;background:transparent;cursor:pointer;--p:50%}
-input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;
-  background:linear-gradient(90deg,transparent var(--p),rgba(120,150,230,.2) var(--p)),var(--grad)}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:50%;background:#ffb800;border:3px solid var(--s1);box-shadow:0 0 0 1px rgba(255,138,31,.7);transition:transform .15s}
-input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.12)}
-input[type=range]:active::-webkit-slider-thumb{transform:scale(1.2)}
-input[type=range]:focus-visible{outline:none}
-input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 2px var(--focus)}
-input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:rgba(120,150,230,.2)}
-input[type=range]::-moz-range-progress{height:4px;border-radius:2px;background:var(--grad)}
-input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#ffb800;border:3px solid var(--s1)}
-
-.viz{display:grid;grid-template-columns:76px 1fr;gap:12px;flex:1 1 auto;min-height:80px}
-.rpms{display:flex;flex-direction:column;justify-content:space-between;padding:2px 0}
-.rpm .k{display:flex;align-items:center;gap:5px}
-.rpm .k svg{color:var(--muted-s)}
-.rpm .v{font-size:15px;font-weight:600;letter-spacing:-.01em;margin-top:1px}
-.rpm .v small{font-size:10px;font-weight:500;color:var(--muted-s);margin-left:2px}
-.target{border-top:1px solid var(--line);padding-top:6px}
-.target .v{font-size:18px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
-.fan.safety .target{display:none}
-.fan.safety .viz,.fan.safety .chart{min-height:68px}
-.spin{transform-origin:50% 50%;animation:spin var(--dur,0s) linear infinite}
-.spin.idle{animation:none}
-@keyframes spin{to{transform:rotate(360deg)}}
-.chart{width:100%;height:100%;min-height:80px;border-radius:10px;background:var(--s2);border:1px solid var(--line)}
-.chart .grid{stroke:rgba(120,150,230,.12);stroke-width:1}
-.chart .band-w{fill:rgba(255,184,0,.06)} .chart .band-h{fill:rgba(255,77,77,.09)}
-.chart .curve{fill:none;stroke:url(#gc);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;transition:opacity .3s}
-.chart .area{fill:url(#ga);transition:opacity .3s}
-.chart text{font:500 9.5px var(--font);fill:var(--muted-s)}
-.chart .man{stroke:var(--text);stroke-width:1;stroke-dasharray:3 3;opacity:0}
-.chart.manual .curve,.chart.manual .area{opacity:.4}
-.chart.manual .man{opacity:.75}
-.chart .pt{transition:transform 400ms var(--ease)}
-.chart .pt .halo{fill:rgba(255,106,0,.3)} .chart .pt .core{fill:url(#gd);stroke:var(--s2);stroke-width:2}
-.chart.safe .pt .halo{fill:rgba(255,77,77,.35)} .chart.safe .pt .core{fill:var(--hot)}
-.chart .pt.none{opacity:0}
+/* ---------- sidebar ---------- */
+aside{display:flex;flex-direction:column;border-right:1px solid var(--line);padding:20px 0 16px;min-height:0}
+.word{padding:0 20px;font-size:11px;letter-spacing:.24em;color:var(--muted);display:flex;align-items:center;gap:8px}
+.demo{font-size:9.5px;letter-spacing:.12em;color:var(--label);border:1px solid var(--line);border-radius:3px;padding:0 4px;line-height:14px}
+.side-label{padding:0 20px;margin:32px 0 8px}
+.modes{display:flex;flex-direction:column}
+.mode{display:flex;align-items:center;gap:10px;height:40px;padding:0 18px;border-left:2px solid transparent;text-align:left;font-size:14px;color:var(--muted);transition:background .15s,color .15s,border-color .15s}
+.mode svg{width:16px;height:16px;flex:none}
+.mode:hover{background:var(--hover);color:var(--text)}
+.mode[aria-pressed="true"]{background:var(--raised);color:var(--text);border-left-color:var(--orange)}
+.mode:focus-visible{outline-offset:-2px}
+.keys{list-style:none;padding:0 20px;margin-top:16px;font-size:11.5px;color:var(--muted);display:grid;grid-template-columns:auto 1fr;gap:3px 10px}
+.keys b{font-weight:600;color:var(--text);font-size:11px}
+.settings{margin-top:auto;padding:16px 12px 0;border-top:1px solid var(--line)}
+.settings .sw{font-size:12px}
+.settings .label{padding:0 8px;display:block;margin-bottom:6px}
 
 /* ---------- switches ---------- */
-.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;height:28px;padding:0 2px;border-radius:8px;text-align:left;font-size:12.5px;color:var(--text);transition:background .15s}
-.sw:hover{background:rgba(120,150,230,.10)}
-.sw:hover .track{box-shadow:inset 0 0 0 1px rgba(255,138,31,.7)}
-.sw[aria-checked="true"]:hover .track{box-shadow:0 0 0 3px rgba(255,106,0,.25)}
-.sw:active .track{transform:scale(.95)}
-.tag{display:inline-block;vertical-align:1px;margin-left:6px;font-size:9px;font-weight:700;letter-spacing:.12em;color:#ffc56b;border:1px solid rgba(255,138,31,.5);border-radius:4px;padding:1px 4px;line-height:12px}
-.fan-note{font-size:11px;color:var(--muted-s);padding:0 2px 0;margin-top:-2px}
-.fan.on .fan-note{display:none}
-.track{position:relative;flex:none;width:32px;height:18px;border-radius:9px;background:var(--s3);box-shadow:inset 0 0 0 1px var(--line-2);transition:background .2s,transform .15s}
-.track::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#b4bede;transition:transform 180ms var(--ease),background .2s}
-.sw[aria-checked="true"] .track{background:var(--grad);box-shadow:none}
-.sw[aria-checked="true"] .track::after{transform:translateX(14px);background:#fff}
-.sw:hover .track::after{background:#dfe5ff}
-.sw[aria-checked="true"]:hover .track::after{background:#fff}
-.fan-sw{flex:none;margin-top:auto;padding-top:8px;border-top:1px solid var(--line)}
-.fan.on .fan-sw{margin-top:0}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:30px;padding:4px 8px;border-radius:4px;text-align:left;font-size:12.5px;color:var(--text);transition:background .15s}
+.sw:hover{background:var(--hover)}
+.track{position:relative;flex:none;width:28px;height:16px;border-radius:8px;background:var(--bg);border:1px solid #2a3760;transition:background .15s,border-color .15s}
+.track::after{content:"";position:absolute;top:2px;left:2px;width:10px;height:10px;border-radius:50%;background:var(--muted);transition:transform 160ms var(--ease),background .15s}
+.sw:hover .track{border-color:var(--muted)}
+.sw[aria-checked="true"] .track{background:var(--orange);border-color:var(--orange)}
+.sw[aria-checked="true"] .track::after{transform:translateX(12px);background:#fff}
+.sw .note{color:var(--muted);font-size:11.5px}
 
-footer{flex:none;display:flex;flex-direction:column;gap:2px;padding-top:8px;border-top:1px solid var(--line)}
+/* ---------- main ---------- */
+section.content{display:flex;flex-direction:column;min-width:0;min-height:0;padding:20px 28px 20px}
+.head{display:flex;align-items:baseline;gap:10px;height:28px}
+.head h1{font-size:18px;font-weight:500;letter-spacing:-.005em}
+.head .sub{color:var(--muted);font-size:12px}
 
-/* compact fallback if content would overflow */
-body.compact main{gap:8px}
-body.compact h1{font-size:30px;line-height:34px;margin:2px 0 0}
-body.compact .modes{height:48px}
-body.compact .mode{gap:1px}
-body.compact .temp{padding:8px 12px}
-body.compact .fan{padding:10px 12px}
-body.compact .fan-on{gap:8px;padding-top:8px}
-body.compact footer{padding-top:4px;gap:0}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;padding:16px 0 18px;border-bottom:1px solid var(--line)}
+.stat .v{margin-top:4px;font-size:24px;font-weight:400;letter-spacing:-.01em;line-height:30px;white-space:nowrap;transition:color .3s}
+.stat .v small{font-size:12px;color:var(--muted);margin-left:4px;letter-spacing:0}
+.stat .v .sep{color:var(--label);margin:0 6px;font-size:18px}
+.stat.warn .t{color:var(--amber)} .stat.hot .t{color:var(--red)}
+.stat .t.na{color:var(--muted)}
+
+.fan-row{display:flex;align-items:center;gap:16px;min-height:32px}
+.fan-row.a{margin-top:16px}
+.fan-row.b{margin-top:8px}
+.fan-title{font-size:13px;color:var(--text);white-space:nowrap}
+.fan-title span{color:var(--muted)}
+.tabs{display:flex;gap:4px;margin-left:8px}
+.tab{position:relative;padding:6px 8px;font-size:12.5px;color:var(--muted);border-radius:3px;transition:color .15s,background .15s}
+.tab:hover{color:var(--text);background:var(--hover)}
+.tab[aria-pressed="true"]{color:var(--text)}
+.tab[aria-pressed="true"]::after{content:"";position:absolute;left:8px;right:8px;bottom:1px;height:1.5px;background:var(--orange)}
+.tab .live{display:inline-block;width:4px;height:4px;border-radius:50%;background:var(--text);margin-left:5px;vertical-align:2px;opacity:0}
+.tab.is-active .live{opacity:.8}
+.push{margin-left:auto}
+.fan-sw{width:auto}
+.fan-sw .note{margin-left:2px}
+
+.seg{display:flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:4px;padding:2px}
+.seg button{padding:4px 12px;font-size:12.5px;color:var(--muted);border-radius:3px;transition:color .15s,background .15s}
+.seg button:hover{color:var(--text);background:var(--hover)}
+.seg button[aria-pressed="true"]{color:var(--text);background:var(--raised)}
+.seg.disabled{opacity:.45}
+.seg.disabled button{cursor:not-allowed}
+.seg.disabled button:hover{background:none;color:var(--muted)}
+.manual{display:flex;align-items:center;gap:12px;min-width:0}
+.manual.disabled{opacity:.45;pointer-events:none}
+.pct{width:40px;font-size:14px;text-align:right}
+.hint{font-size:11.5px;color:var(--muted);max-width:190px;line-height:1.3}
+.textbtn{font-size:12.5px;color:var(--muted);padding:6px 8px;border-radius:3px;white-space:nowrap;transition:color .15s,background .15s}
+.textbtn:hover{color:var(--text);background:var(--hover)}
+.textbtn:disabled{opacity:.45;cursor:not-allowed}
+.textbtn:disabled:hover{background:none;color:var(--muted)}
+.off-note{font-size:12.5px;color:var(--muted)}
+
+input[type=range]{-webkit-appearance:none;appearance:none;width:180px;height:20px;background:transparent;cursor:pointer;--p:50%}
+input[type=range]::-webkit-slider-runnable-track{height:2px;border-radius:1px;background:linear-gradient(90deg,var(--stroke) var(--p),#2a3760 var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;margin-top:-5px;border-radius:50%;background:var(--bg);border:1.5px solid var(--stroke);transition:transform .15s}
+input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.15)}
+input[type=range]:focus-visible{outline:none}
+input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--focus)}
+input[type=range]::-moz-range-track{height:2px;background:#2a3760}
+input[type=range]::-moz-range-progress{height:2px;background:var(--stroke)}
+input[type=range]::-moz-range-thumb{width:10px;height:10px;border-radius:50%;background:var(--bg);border:1.5px solid var(--stroke)}
+
+.alert{display:none;align-items:baseline;gap:10px;margin-top:10px;padding:7px 12px;border-left:2px solid var(--red);background:#1a1830;font-size:12.5px;color:var(--red)}
+.alert.show{display:flex}
+.alert strong{font-weight:600;letter-spacing:.04em}
+.alert span{color:#ff8f8f}
+
+.chart-wrap{position:relative;flex:1;min-height:180px;margin-top:12px}
+.chart-wrap svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.c-grid{stroke:var(--line);stroke-width:1}
+.c-axis{font:400 10.5px var(--font);fill:var(--label)}
+.c-zone{fill:rgba(138,149,181,.05)}
+.c-zone-l{font:500 10.5px var(--font);fill:var(--label);letter-spacing:.04em}
+.c-floor{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 4;opacity:.6}
+.c-floor-l{font:400 10.5px var(--font);fill:var(--muted)}
+.c-ext{fill:none;stroke:var(--stroke);stroke-width:1.5;opacity:.3}
+.c-curve{fill:none;stroke:var(--stroke);stroke-width:1.5;stroke-linejoin:round}
+.c-man{stroke:var(--text);stroke-width:1;stroke-dasharray:4 4;opacity:0}
+.manual-on .c-man{opacity:.55}
+.manual-on .c-curve,.manual-on .c-ext{opacity:.45}
+.c-dot{transition:transform 400ms var(--ease)}
+.c-dot circle{fill:#fff;stroke:var(--bg);stroke-width:2}
+.c-dot.none{opacity:0}
+.safe .c-dot circle{fill:var(--red)}
+.h{cursor:grab}
+.h:active{cursor:grabbing}
+.h .hit{fill:transparent}
+.h .core{fill:var(--bg);stroke:var(--stroke);stroke-width:1.5;transition:r .12s}
+.h:hover .core{r:7}
+.h .ring{fill:none;stroke:var(--focus);stroke-width:2;opacity:0}
+.h:focus-visible .ring{opacity:1}
+.h:focus-visible{outline:none}
+.readonly .h{cursor:default;pointer-events:none}
+.readonly .h .core{stroke:var(--muted);opacity:.6}
+.readonly .c-curve{stroke:var(--muted);opacity:.7}
+.readonly .c-ext{stroke:var(--muted)}
+.tip{pointer-events:none;opacity:0;transition:opacity .12s}
+.tip.show{opacity:1}
+.tip rect{fill:var(--raised);stroke:var(--line)}
+.tip text{font:500 11px var(--font);fill:var(--text)}
 
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{transition:none!important;animation:none!important}
 }
 </style>
 </head>
-<body data-mode="Default">
-
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs>
-    <symbol id="i-fan" viewBox="0 0 24 24"><g fill="currentColor"><path id="blade" d="M11 10.6C9.8 8.3 9.6 5.2 11.6 3.4c1.9-1.7 5-.6 4.6 2.1-.3 2.4-2.3 4.3-5.2 5.1z"/><use href="#blade" transform="rotate(120 12 12)"/><use href="#blade" transform="rotate(240 12 12)"/><circle cx="12" cy="12" r="2"/></g></symbol>
-  </defs>
-</svg>
-
+<body>
 <main>
-<header>
-  <div class="top">
-    <svg class="mark" viewBox="0 0 18 12" aria-hidden="true"><defs><linearGradient id="gm" x1="0" x2="1"><stop offset="0" stop-color="#ff1a00"/><stop offset=".55" stop-color="#ff6a00"/><stop offset="1" stop-color="#ffb800"/></linearGradient></defs><path fill="url(#gm)" d="M0 12L5 0h3.2L3.2 12zM6.4 12L11.4 0h3.2L9.6 12zM12.8 12l2.6-6.2H18L15.4 12z"/></svg>
-    <span class="brand">VICTUS<b>·</b>CTL</span>
-    <span class="chip-demo" id="demo" hidden>DEMO</span>
-  </div>
-  <h1 id="modeName" aria-live="polite">—</h1>
-  <p class="hint" aria-label="Kısayollar: OMEN tuşu modu değiştirir, Shift artı OMEN Sessiz, Ctrl artı OMEN Eko"><kbd>OMEN</kbd> değiştir <span class="dot">·</span> <kbd>Shift<i>+</i>OMEN</kbd> Sessiz <span class="dot">·</span> <kbd>Ctrl<i>+</i>OMEN</kbd> Eko</p>
-</header>
+<aside aria-label="Modlar ve ayarlar">
+  <div class="word">VICTUS·CTL <span class="demo" id="demo" hidden>DEMO</span></div>
 
-<nav class="modes" id="modes" aria-label="Güç modu">
-  <span class="ind" aria-hidden="true"></span>
-  <button class="mode" data-mode="Eco" aria-pressed="false">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19c0-8.5 5-13.5 14.5-14.5C19.5 14 14.5 19 6 19z"/><path d="M5 19l8-8"/></svg>
-    Eko</button>
-  <button class="mode" data-mode="Quiet" aria-pressed="false">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.6A8 8 0 1 1 9.4 4.5a6.4 6.4 0 0 0 10.1 10.1z"/></svg>
-    Sessiz</button>
-  <button class="mode" data-mode="Default" aria-pressed="false">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l3.6-4.4"/><circle cx="12" cy="17" r="1.2" fill="currentColor"/></svg>
-    Varsayılan</button>
-  <button class="mode" data-mode="Performance" aria-pressed="false">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 3L5.5 13.5h6L10.5 21l8-10.5h-6z"/></svg>
-    Performans</button>
-</nav>
+  <div class="label side-label" id="modesLabel">Mod</div>
+  <nav class="modes" aria-labelledby="modesLabel">
+    <button class="mode" data-mode="Eco" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19c0-8.5 5-13.5 14.5-14.5C19.5 14 14.5 19 6 19z"/><path d="M5 19l8-8"/></svg>Eko</button>
+    <button class="mode" data-mode="Quiet" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.6A8 8 0 1 1 9.4 4.5a6.4 6.4 0 0 0 10.1 10.1z"/></svg>Sessiz</button>
+    <button class="mode" data-mode="Default" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l3.6-4.4"/></svg>Varsayılan</button>
+    <button class="mode" data-mode="Performance" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 3L5.5 13.5h6L10.5 21l8-10.5h-6z"/></svg>Performans</button>
+  </nav>
+  <ul class="keys" aria-label="Kısayollar">
+    <li style="display:contents"><b>OMEN</b><span>sıradaki mod</span></li>
+    <li style="display:contents"><b>Shift+OMEN</b><span>Sessiz</span></li>
+    <li style="display:contents"><b>Ctrl+OMEN</b><span>Eko</span></li>
+  </ul>
 
-<section class="temps" aria-label="Sıcaklıklar">
-  <div class="card temp" id="cpu">
-    <div class="row"><span class="label">CPU</span><span class="load" id="cpuLoad"></span></div>
-    <div class="val"><span class="num" id="cpuNum">—</span><span class="unit">°C</span></div>
-    <div class="bar"><i id="cpuBar"></i></div>
+  <div class="settings">
+    <span class="label">Ayarlar</span>
+    <button class="sw" id="swAuto" role="switch" aria-checked="false"><span>Windows ile başlat</span><span class="track" aria-hidden="true"></span></button>
+    <button class="sw" id="swHub" role="switch" aria-checked="false"><span>OMEN tuşu Hub'ı açmasın</span><span class="track" aria-hidden="true"></span></button>
   </div>
-  <div class="card temp" id="gpu">
-    <div class="row"><span class="label">GPU</span><span class="load" id="gpuLoad"></span></div>
-    <div class="val"><span class="num" id="gpuNum">—</span><span class="unit">°C</span></div>
-    <div class="bar"><i id="gpuBar"></i></div>
+</aside>
+
+<section class="content" aria-label="Durum ve fan">
+  <div class="head"><h1 id="modeName" aria-live="polite">—</h1><span class="sub">modu</span></div>
+
+  <div class="stats">
+    <div class="stat" id="stCpu"><div class="label">CPU</div><div class="v"><span class="t" id="cpuNum">—</span><small id="cpuUnit">°C</small><small id="cpuLoad"></small></div></div>
+    <div class="stat" id="stGpu"><div class="label">GPU</div><div class="v"><span class="t" id="gpuNum">—</span><small id="gpuUnit">°C</small><small id="gpuLoad"></small></div></div>
+    <div class="stat"><div class="label">Fan</div><div class="v"><span id="fanVal">—</span><small id="fanSub"></small></div></div>
+    <div class="stat"><div class="label">Devir</div><div class="v"><span id="cpuRpm">—</span><span class="sep">·</span><span id="gpuRpm">—</span><small>rpm</small></div></div>
+  </div>
+
+  <div class="fan-row a">
+    <div class="fan-title">Fan eğrisi <span>· <span id="activeCurveName">—</span></span></div>
+    <div class="tabs" role="group" aria-label="Düzenlenecek eğri">
+      <button class="tab" data-kind="Quiet" aria-pressed="false">Sessiz<i class="live" aria-hidden="true"></i></button>
+      <button class="tab" data-kind="Normal" aria-pressed="false">Normal<i class="live" aria-hidden="true"></i></button>
+      <button class="tab" data-kind="Aggressive" aria-pressed="false">Agresif<i class="live" aria-hidden="true"></i></button>
+    </div>
+    <button class="sw fan-sw push" id="swFan" role="switch" aria-checked="false"><span>Fan kontrolü <span class="note">· deneysel</span></span><span class="track" aria-hidden="true"></span></button>
+  </div>
+
+  <div class="fan-row b">
+    <p class="off-note" id="offNote">Fanlar BIOS kontrolünde · eğri salt okunur</p>
+    <div class="seg" id="seg" role="group" aria-label="Fan modu">
+      <button id="segAuto" aria-pressed="true">Oto</button>
+      <button id="segManual" aria-pressed="false">Manuel</button>
+    </div>
+    <div class="manual" id="manualBox" hidden>
+      <input type="range" id="slider" min="0" max="100" step="1" value="40" aria-label="Manuel fan hızı" aria-valuetext="%40" aria-describedby="floorHint">
+      <span class="pct" id="pct">%40</span>
+      <span class="hint" id="floorHint">50°C altında fan durabilir, üstünde en az %20</span>
+    </div>
+    <p class="hint" id="editHint" style="max-width:none">Noktaları sürükle ya da ok tuşlarıyla taşı</p>
+    <button class="textbtn push" id="reset">Varsayılana dön</button>
+  </div>
+
+  <div class="alert" id="alert" role="alert"></div>
+
+  <div class="chart-wrap" id="chartWrap">
+    <svg id="chart" role="group" aria-label="Fan eğrisi düzenleyici"></svg>
   </div>
 </section>
-
-<section class="card fan" id="fan" aria-label="Fan">
-  <div class="fan-head">
-    <svg width="16" height="16" aria-hidden="true"><use href="#i-fan"/></svg>
-    <span class="label">Fan</span>
-    <span class="status" id="fanStatus">BIOS</span>
-  </div>
-
-  <div class="fan-off">
-    <svg class="ghost" width="112" height="112" aria-hidden="true"><use href="#i-fan"/></svg>
-    <h2>Fanlar BIOS kontrolünde</h2>
-    <p>Donanım kendi fan eğrisini uyguluyor; program fanlara dokunmuyor.</p>
-    <div class="tiles">
-      <div class="tile"><div class="k"><svg class="spin idle" id="spinOffCpu" width="12" height="12" aria-hidden="true"><use href="#i-fan"/></svg><span class="label">CPU fanı</span></div><div class="v"><span id="offCpuRpm">—</span><small>rpm</small></div></div>
-      <div class="tile"><div class="k"><svg class="spin idle" id="spinOffGpu" width="12" height="12" aria-hidden="true"><use href="#i-fan"/></svg><span class="label">GPU fanı</span></div><div class="v"><span id="offGpuRpm">—</span><small>rpm</small></div></div>
-    </div>
-  </div>
-
-  <div class="fan-on">
-    <div class="alert" id="alert" role="alert"></div>
-    <div class="ctl">
-      <div class="seg" id="seg" role="group" aria-label="Fan modu">
-        <span class="ind" aria-hidden="true"></span>
-        <button id="segAuto" aria-pressed="true">Oto</button>
-        <button id="segManual" aria-pressed="false">Manuel</button>
-      </div>
-      <div class="manual-box" id="manualBox" hidden>
-        <input type="range" id="slider" min="20" max="100" step="1" value="60" aria-label="Manuel fan hızı" aria-valuetext="%60">
-        <span class="pct" id="pct">%60</span>
-      </div>
-      <div class="auto-note" id="autoNote">Eğriye göre <b id="autoPct">—</b></div>
-    </div>
-    <div class="viz">
-      <div class="rpms">
-        <div class="rpm"><div class="k"><svg class="spin idle" id="spinCpu" width="12" height="12" aria-hidden="true"><use href="#i-fan"/></svg><span class="label">CPU</span></div><div class="v"><span id="cpuRpm">—</span><small>rpm</small></div></div>
-        <div class="rpm"><div class="k"><svg class="spin idle" id="spinGpu" width="12" height="12" aria-hidden="true"><use href="#i-fan"/></svg><span class="label">GPU</span></div><div class="v"><span id="gpuRpm">—</span><small>rpm</small></div></div>
-        <div class="rpm target"><div class="k"><span class="label">Hedef</span></div><div class="v" id="target">—</div></div>
-      </div>
-      <svg class="chart" id="chart" role="img" aria-label="Fan eğrisi"></svg>
-    </div>
-  </div>
-
-  <button class="sw fan-sw" id="swFan" role="switch" aria-checked="false" aria-describedby="fanNote">
-    <span>Fan kontrolü<span class="tag">DENEYSEL</span></span><span class="track" aria-hidden="true"></span>
-  </button>
-  <p class="fan-note" id="fanNote">Fanları program yönetir; 95 °C'de tam devire çıkar.</p>
-</section>
-
-<footer>
-  <button class="sw" id="swAuto" role="switch" aria-checked="false"><span>Windows ile başlat</span><span class="track" aria-hidden="true"></span></button>
-  <button class="sw" id="swHub" role="switch" aria-checked="false"><span>OMEN tuşu Hub'ı açmasın</span><span class="track" aria-hidden="true"></span></button>
-</footer>
-<button class="close" id="close" aria-label="Paneli gizle" title="Gizle (Esc)">
-  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-</button>
 </main>
 
 <script>
@@ -322,16 +229,37 @@ body.compact footer{padding-top:4px;gap:0}
 const $ = id => document.getElementById(id);
 const MODES = ['Eco', 'Quiet', 'Default', 'Performance'];
 const NAMES = { Eco: 'Eko', Quiet: 'Sessiz', Default: 'Varsayılan', Performance: 'Performans' };
+const KINDS = ['Quiet', 'Normal', 'Aggressive'];
+const KN = { Quiet: 'Sessiz', Normal: 'Normal', Aggressive: 'Agresif' };
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const num = v => typeof v === 'number' && isFinite(v);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const GRACE = 1500;
+const GRACE = 1500, CURVE_GRACE = 2500;
+
+/* ---------------- curve rules (spec) ---------------- */
+function validCurve(c) {
+  if (!Array.isArray(c) || c.length !== 5) return false;
+  for (let i = 0; i < 5; i++) {
+    const p = c[i];
+    if (!Array.isArray(p) || !num(p[0]) || !num(p[1])) return false;
+    if (p[0] < 30 || p[0] > 100 || p[1] < 0 || p[1] > 100) return false;
+    if (i && (p[0] <= c[i - 1][0] || p[1] < c[i - 1][1])) return false;
+  }
+  return true;
+}
+function interp(c, t) {
+  if (t <= c[0][0]) return c[0][1];
+  for (let i = 1; i < c.length; i++) if (t <= c[i][0]) {
+    const [x0, y0] = c[i - 1], [x1, y1] = c[i];
+    return y0 + (y1 - y0) * (t - x0) / (x1 - x0);
+  }
+  return c[c.length - 1][1];
+}
 
 /* ---------------- bridge ---------------- */
 const params = new URLSearchParams(location.search);
 const wv = window.chrome && window.chrome.webview;
 const useMock = !wv || params.has('mock');
-let listener = () => {};
 const bridge = useMock ? makeMock(params.get('mock') || '') : {
   post: o => wv.postMessage(o),
   listen: f => wv.addEventListener('message', e => f(e.data))
@@ -340,12 +268,13 @@ if (useMock) $('demo').hidden = false;
 
 function makeMock(kind) {
   let f = () => {};
-  const curves = {
-    Eco: [[50, 20], [65, 30], [75, 45], [85, 70], [92, 100]],
-    Quiet: [[50, 20], [62, 28], [72, 40], [82, 65], [90, 100]],
-    Default: [[45, 20], [60, 35], [70, 55], [80, 75], [88, 100]],
-    Performance: [[40, 30], [55, 45], [65, 65], [75, 85], [85, 100]]
+  const DEF = {
+    Quiet: [[50, 20], [60, 28], [70, 40], [80, 65], [90, 100]],
+    Normal: [[45, 20], [60, 35], [70, 55], [80, 75], [88, 100]],
+    Aggressive: [[40, 30], [55, 45], [65, 65], [75, 85], [85, 100]]
   };
+  const MODE_CURVE = { Eco: 'Quiet', Quiet: 'Quiet', Default: 'Normal', Performance: 'Aggressive' };
+  const copy = o => JSON.parse(JSON.stringify(o));
   const nulls = kind === 'nulls';
   const s = {
     type: 'state', mode: 'Performance',
@@ -355,18 +284,14 @@ function makeMock(kind) {
     fanControl: kind === 'fan' || kind === 'safety', fanManualPercent: null,
     fanSafety: kind === 'safety', fanError: kind === 'safety' ? 'EC yazma hatası (0x05) — fanlar tam devirde' : null,
     cpuRpm: nulls ? null : 4400, gpuRpm: nulls ? null : 4800,
-    fanCurve: curves.Performance, effectiveTemp: nulls ? null : 72.4,
+    fanCurves: copy(DEF), activeCurve: 'Aggressive', fanCurve: copy(DEF.Aggressive),
+    fanFloor: { stopBelow: 50, floor: 20 },
+    effectiveTemp: nulls ? null : 72.4,
     startWithWindows: false, blockHub: true
   };
-  const interp = (c, t) => {
-    if (t <= c[0][0]) return c[0][1];
-    for (let i = 1; i < c.length; i++) if (t <= c[i][0]) {
-      const [x0, y0] = c[i - 1], [x1, y1] = c[i];
-      return y0 + (y1 - y0) * (t - x0) / (x1 - x0);
-    }
-    return c[c.length - 1][1];
-  };
-  const wander = v => clamp(v + (Math.random() - 0.5) * 14, 55, 92);
+  let floorOn = true;
+  const sync = () => { s.activeCurve = MODE_CURVE[s.mode]; s.fanCurve = copy(s.fanCurves[s.activeCurve]); };
+  const wander = v => clamp(v + (Math.random() - 0.5) * 14, 40, 92);
   const tick = () => {
     if (!nulls) {
       s.cpuTemp = Math.round(wander(s.cpuTemp) * 10) / 10;
@@ -374,13 +299,16 @@ function makeMock(kind) {
       s.cpuLoad = Math.round(clamp(s.cpuLoad + (Math.random() - .5) * 40, 2, 100));
       s.gpuLoad = Math.round(clamp(s.gpuLoad + (Math.random() - .5) * 30, 0, 100));
       s.effectiveTemp = Math.max(s.cpuTemp, s.gpuTemp || 0);
-      const p = s.fanSafety ? 100 : s.fanManualPercent != null ? s.fanManualPercent : interp(s.fanCurve, s.effectiveTemp);
-      s.cpuRpm = Math.round(1800 + p * 42 + Math.random() * 60);
-      s.gpuRpm = Math.round(1900 + p * 44 + Math.random() * 60);
+      if (s.effectiveTemp >= 50) floorOn = true; else if (s.effectiveTemp < 46) floorOn = false;
+      let p = s.fanManualPercent != null ? s.fanManualPercent : interp(s.fanCurve, s.effectiveTemp);
+      if (floorOn) p = Math.max(p, 20);
+      if (s.fanSafety) p = 100;
+      s.cpuRpm = p <= 0 ? 0 : Math.round(1800 + p * 42 + Math.random() * 60);
+      s.gpuRpm = p <= 0 ? 0 : Math.round(1900 + p * 44 + Math.random() * 60);
     }
     emit();
   };
-  const emit = () => f(JSON.parse(JSON.stringify(s)));
+  const emit = () => f(copy(s));
   setInterval(tick, 2000);
   // preview helper: victusMock.set({fanSafety:true}) from the devtools console
   window.victusMock = { state: s, set: o => { Object.assign(s, o); emit(); } };
@@ -390,12 +318,13 @@ function makeMock(kind) {
       console.log('[mock] post', JSON.stringify(o));
       switch (o.type) {
         case 'ready': emit(); break;
-        case 'mode': setTimeout(() => { s.mode = o.mode; s.fanCurve = curves[o.mode]; emit(); }, 250); break;
+        case 'mode': setTimeout(() => { if (MODES.includes(o.mode)) { s.mode = o.mode; sync(); } emit(); }, 250); break;
         case 'fanControl': s.fanControl = !!o.on; if (!o.on) { s.fanManualPercent = null; s.fanSafety = false; s.fanError = null; } emit(); break;
-        case 'fanManual': s.fanManualPercent = o.percent == null ? null : clamp(Math.round(o.percent), 20, 100); emit(); break;
+        case 'fanManual': s.fanManualPercent = o.percent == null ? null : clamp(Math.round(o.percent), 0, 100); emit(); break;
+        case 'curve': if (KINDS.includes(o.kind) && validCurve(o.points)) { s.fanCurves[o.kind] = copy(o.points); sync(); } else console.warn('[mock] invalid curve ignored'); emit(); break;
+        case 'curveReset': if (KINDS.includes(o.kind)) { s.fanCurves[o.kind] = copy(DEF[o.kind]); sync(); } emit(); break;
         case 'autostart': s.startWithWindows = !!o.on; emit(); break;
         case 'blockHub': s.blockHub = !!o.on; emit(); break;
-        case 'hide': console.log('[mock] panel would hide'); break;
       }
     }
   };
@@ -419,16 +348,12 @@ function tweener(el, dec = 0) {
     raf = requestAnimationFrame(step);
   };
 }
-const tw = {
-  cpu: tweener($('cpuNum')), gpu: tweener($('gpuNum')),
-  cpuRpm: tweener($('cpuRpm')), gpuRpm: tweener($('gpuRpm')),
-  offCpu: tweener($('offCpuRpm')), offGpu: tweener($('offGpuRpm'))
-};
+const tw = { cpu: tweener($('cpuNum')), gpu: tweener($('gpuNum')), cpuRpm: tweener($('cpuRpm')), gpuRpm: tweener($('gpuRpm')) };
 
 /* ---------------- optimistic state ---------------- */
 let S = null;
-const pending = {};               // key -> {v, t}
-function want(key, v) { pending[key] = { v, t: performance.now() }; }
+const pending = {};
+const want = (key, v) => { pending[key] = { v, t: performance.now() }; };
 function pick(key, actual) {
   const p = pending[key];
   if (!p) return actual;
@@ -436,201 +361,295 @@ function pick(key, actual) {
   return p.v;
 }
 
-/* ---------------- render ---------------- */
-let shownMode = null, lastManual = 60, dragging = false;
+/* local curve edits: kind -> {pts, t}; kept until the host echoes them or CURVE_GRACE passes */
+const edits = {};
+let sel = null, lastActive = null, drag = null, lastManual = 40, sliding = false;
 
-function renderMode(m) {
-  if (!MODES.includes(m)) return;
-  const i = MODES.indexOf(m);
-  $('modes').style.setProperty('--i', i);
-  document.querySelectorAll('.mode').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
-  document.body.dataset.mode = m;
-  if (m !== shownMode) {
-    const h = $('modeName');
-    h.textContent = NAMES[m];
-    if (shownMode !== null && !reduce.matches && h.animate)
-      h.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' });
-    shownMode = m;
+function stateCurve(kind) {
+  const c = S && S.fanCurves && S.fanCurves[kind];
+  if (validCurve(c)) return c.map(p => [p[0], p[1]]);
+  if (S && kind === S.activeCurve && validCurve(S.fanCurve)) return S.fanCurve.map(p => [p[0], p[1]]);
+  return null;
+}
+function curveOf(kind) {
+  const e = edits[kind];
+  return e ? e.pts : stateCurve(kind);
+}
+function reconcileEdits() {
+  const now = performance.now();
+  for (const k of Object.keys(edits)) {
+    if (drag && drag.kind === k) continue;
+    if (edits[k].dirty) continue;
+    const sc = stateCurve(k);
+    if ((sc && JSON.stringify(sc) === JSON.stringify(edits[k].pts)) || now - edits[k].t > CURVE_GRACE) delete edits[k];
   }
 }
 
-function renderTemp(id, t, load, off) {
-  const card = $(id), bar = $(id + 'Bar'), loadEl = $(id + 'Load');
-  card.classList.toggle('off', !!off);
-  card.classList.toggle('na', !off && !num(t));
-  card.classList.toggle('warn', !off && num(t) && t >= 80 && t < 90);
-  card.classList.toggle('hot', !off && num(t) && t >= 90);
-  if (off) { tw[id](null); $(id + 'Num').textContent = 'kapalı'; }
-  else tw[id](num(t) ? t : null);
-  bar.parentElement.style.setProperty('--track', bar.parentElement.clientWidth + 'px');
-  bar.style.width = (!off && num(t) ? clamp((t - 30) / 70, 0, 1) * 100 : 0) + '%';
-  loadEl.textContent = !off && num(load) ? '%' + Math.round(load) + ' yük' : '';
-}
-
-function interp(c, t) {
-  if (!c.length) return null;
-  if (t <= c[0][0]) return c[0][1];
-  for (let i = 1; i < c.length; i++) if (t <= c[i][0]) {
-    const [x0, y0] = c[i - 1], [x1, y1] = c[i];
-    return x1 === x0 ? y1 : y0 + (y1 - y0) * (t - x0) / (x1 - x0);
-  }
-  return c[c.length - 1][1];
-}
-function cleanCurve(c) {
-  if (!Array.isArray(c)) return [];
-  return c.filter(p => Array.isArray(p) && num(p[0]) && num(p[1]))
-          .map(p => [clamp(p[0], 30, 100), clamp(p[1], 0, 100)])
-          .sort((a, b) => a[0] - b[0]);
-}
-
+/* ---------------- chart ---------------- */
 const NS = 'http://www.w3.org/2000/svg';
-let chartBuilt = false, chartKey = '';
+const svg = $('chart');
+const M = { l: 44, r: 16, t: 14, b: 28 };
+let G = null;          // geometry + element refs
 function el(tag, attrs, parent) {
   const n = document.createElementNS(NS, tag);
   for (const k in attrs) n.setAttribute(k, attrs[k]);
   if (parent) parent.appendChild(n);
   return n;
 }
-function renderChart(curve, eff, manual, safety) {
-  const svg = $('chart');
-  const W = Math.round(svg.clientWidth) || 200, H = Math.max(64, Math.round(svg.clientHeight) || 80);
-  const pl = 6, pr = 6, pt = 10, pb = 18, w = W - pl - pr, h = H - pt - pb;
-  const X = t => pl + (clamp(t, 30, 100) - 30) / 70 * w;
-  const Y = p => pt + (1 - clamp(p, 0, 100) / 100) * h;
-  const key = W + 'x' + H + '|' + JSON.stringify(curve);
-  if (!chartBuilt || key !== chartKey) {
-    svg.textContent = '';
-    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    const defs = el('defs', {}, svg);
-    const stops = (g, list) => list.forEach(([o, c, a]) => el('stop', { offset: o, 'stop-color': c, 'stop-opacity': a == null ? 1 : a }, g));
-    stops(el('linearGradient', { id: 'ga', x1: 0, y1: 0, x2: 0, y2: 1 }, defs), [[0, '#ff6a00', .30], [1, '#ff6a00', 0]]);
-    // curve: amber at cool temps -> red at hot temps
-    stops(el('linearGradient', { id: 'gc', gradientUnits: 'userSpaceOnUse', x1: X(30), y1: 0, x2: X(100), y2: 0 }, defs), [[0, '#ffb800'], [.45, '#ff6a00'], [1, '#ff1a00']]);
-    stops(el('linearGradient', { id: 'gd', x1: 0, y1: 0, x2: 1, y2: 1 }, defs), [[0, '#ffb800'], [1, '#ff1a00']]);
-    el('rect', { class: 'band-w', x: X(80), y: pt, width: X(90) - X(80), height: h }, svg);
-    el('rect', { class: 'band-h', x: X(90), y: pt, width: X(100) - X(90), height: h }, svg);
-    [50, 70, 90].forEach(t => el('line', { class: 'grid', x1: X(t) + .5, x2: X(t) + .5, y1: pt, y2: pt + h }, svg));
-    [0, 50, 100].forEach(p => el('line', { class: 'grid', x1: pl, x2: pl + w, y1: Math.round(Y(p)) + .5, y2: Math.round(Y(p)) + .5 }, svg));
-    [[30, 'start'], [65, 'middle'], [100, 'end']].forEach(([t, a]) => {
-      const tx = el('text', { x: X(t), y: H - 4, 'text-anchor': a }, svg); tx.textContent = t + '°';
-    });
-    if (curve.length) {
-      const pts = [[30, curve[0][1]], ...curve, [100, curve[curve.length - 1][1]]].map(([t, p]) => `${X(t).toFixed(1)},${Y(p).toFixed(1)}`);
-      el('path', { class: 'area', d: `M${pts.join('L')}L${X(100)},${Y(0)}L${X(30)},${Y(0)}Z` }, svg);
-      el('path', { class: 'curve', d: `M${pts.join('L')}` }, svg);
-    }
-    el('line', { class: 'man', id: 'manLine', x1: pl, x2: pl + w, y1: 0, y2: 0 }, svg);
-    const dot = el('g', { class: 'pt none', id: 'dot' }, svg);
-    el('circle', { class: 'halo', r: 7 }, dot);
-    el('circle', { class: 'core', r: 3.5 }, dot);
-    chartBuilt = true; chartKey = key;
+function buildChart() {
+  const W = Math.max(200, Math.round(svg.clientWidth)), H = Math.max(140, Math.round(svg.clientHeight));
+  const w = W - M.l - M.r, h = H - M.t - M.b;
+  const X = t => M.l + (clamp(t, 30, 100) - 30) / 70 * w;
+  const Y = p => M.t + (1 - clamp(p, 0, 100) / 100) * h;
+  const focusedIdx = G ? G.handles.indexOf(document.activeElement) : -1;
+  svg.textContent = '';
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  el('rect', { class: 'c-zone', x: X(30), y: M.t, width: X(50) - X(30), height: h }, svg);
+  for (let t = 30; t <= 100; t += 10) {
+    el('line', { class: 'c-grid', x1: Math.round(X(t)) + .5, x2: Math.round(X(t)) + .5, y1: M.t, y2: M.t + h }, svg);
+    el('text', { class: 'c-axis', x: X(t), y: H - 8, 'text-anchor': t === 30 ? 'start' : t === 100 ? 'end' : 'middle' }, svg).textContent = t + '°';
   }
-  svg.classList.toggle('manual', manual != null);
-  svg.classList.toggle('safe', !!safety);
-  const ml = $('manLine');
-  if (manual != null) { const y = Y(manual); ml.setAttribute('y1', y); ml.setAttribute('y2', y); }
-  const dot = $('dot');
-  const p = safety ? 100 : manual != null ? manual : (curve.length && num(eff) ? interp(curve, eff) : null);
-  if (num(eff) && num(p)) {
-    dot.classList.remove('none');
-    dot.style.transform = `translate(${X(eff).toFixed(1)}px, ${Y(p).toFixed(1)}px)`;
-    svg.setAttribute('aria-label', `Fan eğrisi: ${Math.round(eff)} °C, %${Math.round(p)}`);
-  } else {
-    dot.classList.add('none');
-    svg.setAttribute('aria-label', 'Fan eğrisi');
+  for (let p = 0; p <= 100; p += 20) {
+    el('line', { class: 'c-grid', x1: M.l, x2: M.l + w, y1: Math.round(Y(p)) + .5, y2: Math.round(Y(p)) + .5 }, svg);
+    el('text', { class: 'c-axis', x: M.l - 10, y: Y(p) + 3.5, 'text-anchor': 'end' }, svg).textContent = '%' + p;
   }
+  el('text', { class: 'c-zone-l', x: X(30) + 10, y: M.t + 18 }, svg).textContent = 'fan durabilir';
+  const floorLine = el('line', { class: 'c-floor' }, svg);
+  const floorLabel = el('text', { class: 'c-floor-l', 'text-anchor': 'end' }, svg);
+  const man = el('line', { class: 'c-man', x1: M.l, x2: M.l + w, y1: 0, y2: 0 }, svg);
+  const ext = el('path', { class: 'c-ext' }, svg);
+  const curve = el('path', { class: 'c-curve' }, svg);
+  const dot = el('g', { class: 'c-dot none' }, svg);
+  el('circle', { r: 4 }, dot);
+  const handles = [];
+  for (let i = 0; i < 5; i++) {
+    const g = el('g', { class: 'h', tabindex: 0, role: 'slider', 'aria-label': `Nokta ${i + 1}`, 'aria-valuemin': 0, 'aria-valuemax': 100 }, svg);
+    el('circle', { class: 'hit', r: 14 }, g);
+    el('circle', { class: 'ring', r: 10 }, g);
+    el('circle', { class: 'core', r: 5.5 }, g);
+    bindHandle(g, i);
+    handles.push(g);
+  }
+  const tip = el('g', { class: 'tip' }, svg);
+  const tipRect = el('rect', { rx: 3, height: 20 }, tip);
+  const tipText = el('text', { y: 14 }, tip);
+  G = { W, H, w, h, X, Y, floorLine, floorLabel, man, ext, curve, dot, handles, tip, tipRect, tipText };
+  if (focusedIdx >= 0) handles[focusedIdx].focus();
+}
+new ResizeObserver(() => { buildChart(); renderChart(); }).observe($('chartWrap'));
+
+function showTip(i) {
+  const pts = curveOf(sel);
+  if (!G || !pts || i == null) { G && G.tip.classList.remove('show'); return; }
+  const [t, p] = pts[i];
+  G.tipText.textContent = `${t}°C · %${p}`;
+  const tw = Math.ceil(G.tipText.getComputedTextLength ? G.tipText.getComputedTextLength() : 60) + 16;
+  G.tipRect.setAttribute('width', tw);
+  G.tipText.setAttribute('x', 8);
+  let x = G.X(t) - tw / 2, y = G.Y(p) - 34;
+  x = clamp(x, M.l, G.W - M.r - tw);
+  if (y < 0) y = G.Y(p) + 14;
+  G.tip.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)})`);
+  G.tip.classList.add('show');
+}
+
+function editable() { return !!(S && pick('fanControl', !!S.fanControl)) && !!curveOf(sel); }
+
+function setPoint(i, t, p) {
+  const pts = curveOf(sel).map(q => [q[0], q[1]]);
+  const lo = i > 0 ? pts[i - 1][0] + 1 : 30, hi = i < 4 ? pts[i + 1][0] - 1 : 100;
+  const plo = i > 0 ? pts[i - 1][1] : 0, phi = i < 4 ? pts[i + 1][1] : 100;
+  pts[i] = [clamp(Math.round(t), lo, hi), clamp(Math.round(p), plo, phi)];
+  edits[sel] = { pts, t: performance.now(), dirty: true };
+  renderChart();
+  showTip(i);
+}
+function commit() {
+  const e = edits[sel];
+  if (!e || !e.dirty) return;
+  e.dirty = false; e.t = performance.now();
+  if (validCurve(e.pts)) send({ type: 'curve', kind: sel, points: e.pts.map(q => [q[0], q[1]]) });
+}
+function bindHandle(g, i) {
+  g.addEventListener('pointerdown', e => {
+    if (!editable()) return;
+    e.preventDefault();
+    g.setPointerCapture(e.pointerId);
+    g.focus({ preventScroll: true });
+    drag = { i, kind: sel };
+    showTip(i);
+  });
+  g.addEventListener('pointermove', e => {
+    if (!drag || drag.i !== i || !g.hasPointerCapture(e.pointerId)) return;
+    const r = svg.getBoundingClientRect();
+    const sx = G.W / r.width, sy = G.H / r.height;
+    const x = (e.clientX - r.left) * sx, y = (e.clientY - r.top) * sy;
+    setPoint(i, 30 + (x - M.l) / G.w * 70, (1 - (y - M.t) / G.h) * 100);
+  });
+  const end = () => { if (drag && drag.i === i) { drag = null; commit(); showTip(document.activeElement === g ? i : null); } };
+  g.addEventListener('pointerup', end);
+  g.addEventListener('pointercancel', end);
+  g.addEventListener('focus', () => showTip(i));
+  g.addEventListener('blur', () => { if (!drag) showTip(null); });
+  g.addEventListener('mouseenter', () => showTip(i));
+  g.addEventListener('mouseleave', () => { if (!drag && document.activeElement !== g) showTip(null); });
+  g.addEventListener('keydown', e => {
+    if (!editable()) return;
+    const step = e.shiftKey ? 5 : 1;
+    const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    const [t, p] = curveOf(sel)[i];
+    setPoint(i, t + d[0], p + d[1]);
+  });
+  g.addEventListener('keyup', e => { if (e.key.startsWith('Arrow')) commit(); });
+}
+
+function opPercent(curve, eff, manual, safety) {
+  if (safety) return 100;
+  if (!num(eff)) return null;
+  let p = manual != null ? manual : (curve ? interp(curve, eff) : null);
+  if (!num(p)) return null;
+  const fl = S && S.fanFloor;
+  if (fl && num(fl.stopBelow) && num(fl.floor) && eff >= fl.stopBelow) p = Math.max(p, fl.floor);
   return p;
 }
 
-function spin(id, rpm) {
-  const s = $(id);
-  if (!num(rpm) || rpm <= 0) { s.classList.add('idle'); return; }
-  s.classList.remove('idle');
-  s.style.setProperty('--dur', clamp(2.6 - rpm / 3000, .45, 2.6).toFixed(2) + 's');
+function renderChart() {
+  if (!G || !S || !sel) return;
+  const pts = curveOf(sel);
+  const fanOn = !!pick('fanControl', !!S.fanControl);
+  const manual = currentManual();
+  const safety = fanOn && !!S.fanSafety;
+  svg.classList.toggle('readonly', !fanOn);
+  svg.classList.toggle('manual-on', fanOn && manual != null);
+  svg.classList.toggle('safe', safety);
+  const { X, Y } = G;
+  const fl = S.fanFloor && num(S.fanFloor.stopBelow) && num(S.fanFloor.floor) ? S.fanFloor : { stopBelow: 50, floor: 20 };
+  G.floorLine.setAttribute('x1', X(fl.stopBelow)); G.floorLine.setAttribute('x2', X(100));
+  G.floorLine.setAttribute('y1', Y(fl.floor)); G.floorLine.setAttribute('y2', Y(fl.floor));
+  G.floorLabel.setAttribute('x', X(100) - 6); G.floorLabel.setAttribute('y', Y(fl.floor) - 6);
+  G.floorLabel.textContent = `en az %${fl.floor}`;
+  if (pts) {
+    const xy = q => `${X(q[0]).toFixed(1)},${Y(q[1]).toFixed(1)}`;
+    G.curve.setAttribute('d', 'M' + pts.map(xy).join('L'));
+    G.ext.setAttribute('d', `M${xy([30, pts[0][1]])}L${xy(pts[0])}M${xy(pts[4])}L${xy([100, pts[4][1]])}`);
+    pts.forEach((q, i) => {
+      const g = G.handles[i];
+      g.setAttribute('transform', `translate(${X(q[0]).toFixed(1)},${Y(q[1]).toFixed(1)})`);
+      g.setAttribute('aria-valuenow', q[1]);
+      g.setAttribute('aria-valuetext', `${q[0]} °C'de %${q[1]}`);
+      g.setAttribute('tabindex', fanOn ? 0 : -1);
+      g.setAttribute('aria-disabled', String(!fanOn));
+      g.style.display = '';
+    });
+  } else {
+    G.curve.setAttribute('d', ''); G.ext.setAttribute('d', '');
+    G.handles.forEach(g => { g.style.display = 'none'; });
+  }
+  if (manual != null) { G.man.setAttribute('y1', Y(manual)); G.man.setAttribute('y2', Y(manual)); }
+  // live operating point: only for the curve actually in use (or manual / safety)
+  const eff = S.effectiveTemp;
+  const showsLive = fanOn && (manual != null || safety || sel === S.activeCurve);
+  const p = showsLive ? opPercent(curveOf(S.activeCurve), eff, manual, safety) : null;
+  if (num(eff) && num(p)) {
+    const first = G.dot.classList.contains('none');
+    if (first) G.dot.style.transition = 'none';   // appear in place, don't fly in from the corner
+    G.dot.style.transform = `translate(${X(eff).toFixed(1)}px,${Y(p).toFixed(1)}px)`;
+    if (first) { G.dot.getBoundingClientRect(); G.dot.style.transition = ''; }
+    G.dot.classList.remove('none');
+  } else G.dot.classList.add('none');
+  const fd = document.activeElement;
+  if (drag) showTip(drag.i);
+  else { const fi = G.handles.indexOf(fd); if (fi >= 0) showTip(fi); }
 }
 
+/* ---------------- render ---------------- */
+let shownMode = null;
+function currentManual() {
+  const m = pick('fanManual', S && num(S.fanManualPercent) ? clamp(Math.round(S.fanManualPercent), 0, 100) : null);
+  return m;
+}
+function renderMode(m) {
+  if (!MODES.includes(m)) return;
+  document.querySelectorAll('.mode').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
+  if (m !== shownMode) { $('modeName').textContent = NAMES[m]; shownMode = m; }
+}
+function renderTemp(key, t, load, off) {
+  const st = $(key === 'cpu' ? 'stCpu' : 'stGpu'), n = $(key + 'Num');
+  st.classList.toggle('warn', !off && num(t) && t >= 80 && t < 90);
+  st.classList.toggle('hot', !off && num(t) && t >= 90);
+  n.classList.toggle('na', off || !num(t));
+  if (off) { tw[key](null); n.textContent = 'kapalı'; }
+  else tw[key](num(t) ? t : null);
+  $(key + 'Unit').hidden = off || !num(t);
+  $(key + 'Load').textContent = !off && num(load) ? '· %' + Math.round(load) + ' yük' : '';
+}
 function setSwitch(id, on) { $(id).setAttribute('aria-checked', String(!!on)); }
-
-function setSlider(v) {
-  const sl = $('slider');
-  sl.value = v;
-  paintSlider(v);
-}
 function paintSlider(v) {
   const sl = $('slider');
-  sl.style.setProperty('--p', ((v - 20) / 80 * 100) + '%');
+  sl.style.setProperty('--p', v + '%');
   $('pct').textContent = '%' + v;
   sl.setAttribute('aria-valuetext', '%' + v);
 }
 
 function render() {
   if (!S) return;
+  reconcileEdits();
   renderMode(pick('mode', S.mode));
-
   renderTemp('cpu', S.cpuTemp, S.cpuLoad, false);
   renderTemp('gpu', S.gpuTemp, S.gpuLoad, S.dgpuOn === false);
+  tw.cpuRpm(S.cpuRpm); tw.gpuRpm(S.gpuRpm);
+
+  // curve selection follows the active curve when it changes (mode switch)
+  const active = KINDS.includes(S.activeCurve) ? S.activeCurve : 'Normal';
+  if (active !== lastActive) { sel = active; lastActive = active; }
+  if (!sel) sel = active;
+  $('activeCurveName').textContent = KN[active];
+  document.querySelectorAll('.tab').forEach(b => {
+    b.setAttribute('aria-pressed', String(b.dataset.kind === sel));
+    b.classList.toggle('is-active', b.dataset.kind === active);
+    b.title = b.dataset.kind === active ? 'Şu an kullanılan eğri' : '';
+  });
 
   const fanOn = !!pick('fanControl', !!S.fanControl);
-  const manual = pick('fanManual', num(S.fanManualPercent) ? clamp(Math.round(S.fanManualPercent), 20, 100) : null);
+  const manual = currentManual();
+  const isMan = manual != null;
   const safety = fanOn && !!S.fanSafety;
   const err = fanOn && typeof S.fanError === 'string' && S.fanError.trim() ? S.fanError.trim() : null;
-  const fan = $('fan');
-  fan.classList.toggle('on', fanOn);
-  fan.classList.toggle('safety', safety);
   setSwitch('swFan', fanOn);
 
-  tw.offCpu(S.cpuRpm); tw.offGpu(S.gpuRpm);
-  tw.cpuRpm(S.cpuRpm); tw.gpuRpm(S.gpuRpm);
-  spin('spinCpu', fanOn ? S.cpuRpm : null); spin('spinGpu', fanOn ? S.gpuRpm : null);
-  spin('spinOffCpu', fanOn ? null : S.cpuRpm); spin('spinOffGpu', fanOn ? null : S.gpuRpm);
-
-  // segmented
-  const isMan = manual != null;
-  document.querySelector('.seg').style.setProperty('--i', isMan ? 1 : 0);
+  $('offNote').hidden = fanOn;
+  $('seg').hidden = !fanOn;
+  $('reset').hidden = false;
+  $('reset').disabled = !fanOn;
   $('segAuto').setAttribute('aria-pressed', String(!isMan));
   $('segManual').setAttribute('aria-pressed', String(isMan));
-  $('manualBox').hidden = !isMan;
-  $('autoNote').hidden = isMan;
-  if (isMan) { lastManual = manual; if (!dragging) setSlider(manual); }
-
-  // fans are forced to max during safety: the Oto/Manuel choice has no effect then
   $('seg').classList.toggle('disabled', safety);
   ['segAuto', 'segManual'].forEach(id => $(id).setAttribute('aria-disabled', String(safety)));
+  $('manualBox').hidden = !fanOn || !isMan;
   $('manualBox').classList.toggle('disabled', safety);
   $('slider').disabled = safety;
+  $('editHint').hidden = !fanOn || isMan;
+  if (isMan) { lastManual = manual; if (!sliding) { $('slider').value = manual; paintSlider(manual); } }
 
-  // alert slot
+  // fan stat
+  const p = fanOn ? opPercent(curveOf(active), S.effectiveTemp, manual, safety) : null;
+  $('fanVal').textContent = !fanOn ? 'BIOS' : safety ? 'MAX' : num(p) ? '%' + Math.round(p) : '—';
+  $('fanSub').textContent = !fanOn ? 'otomatik' : safety ? 'güvenlik' : isMan ? 'manuel' : 'hedef';
+
   const a = $('alert');
   a.className = 'alert';
   a.textContent = '';
-  if (safety) {
-    a.classList.add('show', 'safe');
-    a.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg><div><strong>FAN MAX — güvenlik</strong></div>';
-    if (err) { const sm = document.createElement('small'); sm.textContent = err; a.lastChild.appendChild(sm); }
-  } else if (err) {
-    a.classList.add('show', 'err');
-    a.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/></svg><span></span>';
-    a.lastChild.textContent = err;
+  if (safety || err) {
+    a.classList.add('show');
+    if (safety) { const s1 = document.createElement('strong'); s1.textContent = 'FAN MAX — güvenlik'; a.appendChild(s1); }
+    if (err) { const s2 = document.createElement('span'); s2.textContent = err; a.appendChild(s2); }
   }
 
   setSwitch('swAuto', pick('startWithWindows', !!S.startWithWindows));
   setSwitch('swHub', pick('blockHub', !!S.blockHub));
-  fit();
-
-  // chart last: its size depends on the final layout
-  let p = null;
-  if (fanOn) p = renderChart(cleanCurve(S.fanCurve), S.effectiveTemp, manual, safety);
-  $('autoPct').textContent = num(p) && !isMan ? '%' + Math.round(p) : '—';
-  $('target').textContent = num(p) ? '%' + Math.round(p) : '—';
-  $('fanStatus').textContent = !fanOn ? 'BIOS' : safety ? 'MAX' : isMan ? 'Manuel %' + manual : num(p) ? 'Oto %' + Math.round(p) : 'Oto';
-}
-
-function fit() {
-  const b = document.body;
-  b.classList.remove('compact');
-  const over = n => n.scrollHeight > n.clientHeight + 1;
-  if (over(document.querySelector('main')) || over($('fan')) || over(document.querySelector('.fan-on')) || over(document.querySelector('.fan-off')))
-    b.classList.add('compact');
+  renderChart();
 }
 
 function onMessage(d) {
@@ -643,16 +662,18 @@ function onMessage(d) {
 /* ---------------- interactions ---------------- */
 document.querySelectorAll('.mode').forEach(b => b.addEventListener('click', () => {
   const m = b.dataset.mode;
-  want('mode', m);
-  renderMode(m);
+  want('mode', m); renderMode(m);
   send({ type: 'mode', mode: m });
 }));
-
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
+  if (drag) return;
+  sel = b.dataset.kind;
+  render();
+}));
 function toggle(id, key, type) {
   $(id).addEventListener('click', () => {
     const on = $(id).getAttribute('aria-checked') !== 'true';
-    want(key, on);
-    setSwitch(id, on);
+    want(key, on); setSwitch(id, on);
     send({ type, on });
     render();
   });
@@ -665,22 +686,24 @@ const segLocked = () => $('seg').classList.contains('disabled');
 $('segAuto').addEventListener('click', () => { if (segLocked()) return; want('fanManual', null); send({ type: 'fanManual', percent: null }); render(); });
 $('segManual').addEventListener('click', () => {
   if (segLocked()) return;
-  const v = clamp(lastManual, 20, 100);
+  const v = clamp(lastManual, 0, 100);
   want('fanManual', v); send({ type: 'fanManual', percent: v }); render();
 });
 const sl = $('slider');
-sl.addEventListener('pointerdown', () => { dragging = true; });
-window.addEventListener('pointerup', () => { dragging = false; });
-sl.addEventListener('input', () => { const v = +sl.value; paintSlider(v); want('fanManual', v); lastManual = v; });
+sl.addEventListener('pointerdown', () => { sliding = true; });
+window.addEventListener('pointerup', () => { sliding = false; });
+sl.addEventListener('input', () => { const v = +sl.value; paintSlider(v); want('fanManual', v); lastManual = v; renderChart(); });
 sl.addEventListener('change', () => {
-  const v = clamp(+sl.value, 20, 100);
-  dragging = false; want('fanManual', v); lastManual = v;
+  const v = clamp(+sl.value, 0, 100);
+  sliding = false; want('fanManual', v); lastManual = v;
   send({ type: 'fanManual', percent: v }); render();
 });
-
-$('close').addEventListener('click', () => send({ type: 'hide' }));
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); send({ type: 'hide' }); } });
-window.addEventListener('resize', () => { chartBuilt = false; render(); });
+$('reset').addEventListener('click', () => {
+  if (!sel) return;
+  delete edits[sel];
+  send({ type: 'curveReset', kind: sel });
+  render();
+});
 
 bridge.listen(onMessage);
 send({ type: 'ready' });
