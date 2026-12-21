@@ -228,7 +228,7 @@ html[data-compact] .cfoot{display:flex;flex-direction:column;gap:10px;margin-top
   </div>
 
   <div class="fan-row a">
-    <div class="fan-title">Fan eğrisi <span>· <span id="activeCurveName">—</span></span></div>
+    <div class="fan-title">Fan eğrisi</div>
     <div class="tabs" role="group" aria-label="Düzenlenecek eğri">
       <button class="tab" data-kind="Quiet" aria-pressed="false">Sessiz<i class="live" aria-hidden="true"></i></button>
       <button class="tab" data-kind="Normal" aria-pressed="false">Normal<i class="live" aria-hidden="true"></i></button>
@@ -271,7 +271,6 @@ const $ = id => document.getElementById(id);
 const MODES = ['Eco', 'Quiet', 'Default', 'Performance'];
 const NAMES = { Eco: 'Eko', Quiet: 'Sessiz', Default: 'Varsayılan', Performance: 'Performans' };
 const KINDS = ['Quiet', 'Normal', 'Aggressive'];
-const KN = { Quiet: 'Sessiz', Normal: 'Normal', Aggressive: 'Agresif' };
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 const num = v => typeof v === 'number' && isFinite(v);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -653,7 +652,6 @@ function render() {
   const active = KINDS.includes(S.activeCurve) ? S.activeCurve : 'Normal';
   if (active !== lastActive) { sel = active; lastActive = active; }
   if (!sel) sel = active;
-  $('activeCurveName').textContent = KN[active];
   document.querySelectorAll('.tab').forEach(b => {
     b.setAttribute('aria-pressed', String(b.dataset.kind === sel));
     b.classList.toggle('is-active', b.dataset.kind === active);
