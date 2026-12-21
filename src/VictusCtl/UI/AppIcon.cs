@@ -3,25 +3,22 @@ using System.Runtime.InteropServices;
 
 namespace VictusCtl.UI;
 
-/// <summary>Plain app icon drawn at runtime: navy disc with a thin orange ring. No logo.</summary>
-// shortcut: generated, not a designed .ico; replace with a real icon file if the user wants one.
+/// <summary>App/tray icon: the user's Victus V (Assets/victus-v.png, embedded). Personal use only: HP trademark.</summary>
 public static class AppIcon
 {
     [DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr h);
 
     public static Icon Create(int size = 64)
     {
+        using var s = typeof(AppIcon).Assembly.GetManifestResourceStream("victus-v.png");
+        if (s == null) return (Icon)SystemIcons.Application.Clone();
+        using var src = new Bitmap(s);
         using var bmp = new Bitmap(size, size);
         using (var g = Graphics.FromImage(bmp))
         {
-            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
             g.Clear(Color.Transparent);
-            float pad = size * 0.06f, ring = size * 0.12f;
-            using var navy = new SolidBrush(Color.FromArgb(12, 20, 40));
-            g.FillEllipse(navy, pad, pad, size - 2 * pad, size - 2 * pad);
-            using var orange = new Pen(Color.FromArgb(255, 106, 0), ring);
-            var r = pad + ring;
-            g.DrawArc(orange, r, r, size - 2 * r, size - 2 * r, -60, 300);
+            g.DrawImage(src, 0, 0, size, size);
         }
         var h = bmp.GetHicon();
         var icon = (Icon)Icon.FromHandle(h).Clone();
