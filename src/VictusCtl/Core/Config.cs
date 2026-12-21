@@ -26,6 +26,8 @@ public class Config
     public int? HudY { get; set; }
     public int? ManualPercent { get; set; }
     public bool StartWithWindows { get; set; } = true;
+    /// <summary>App/tray/panel mark: "gauge" (ours, default) or "victus" (HP's V; personal use, HP trademark).</summary>
+    public string Logo { get; set; } = "gauge";
     public double LoadWeight { get; set; } = 0.15;
     public Dictionary<CurveKind, List<double[]>> Curves { get; set; } = new()
     {

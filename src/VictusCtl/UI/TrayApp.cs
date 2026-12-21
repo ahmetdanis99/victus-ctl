@@ -19,7 +19,7 @@ public sealed class TrayApp : ApplicationContext
     readonly NotifyIcon _tray;
     readonly Control _ui = new(); // marshals WMI/timer callbacks onto the UI thread
     readonly System.Windows.Forms.Timer _timer = new() { Interval = 2000 };
-    readonly Icon _icon = AppIcon.Create();
+    Icon _icon; // swapped by the panel's logo picker
     MainWindow? _panel; // app window: created on first open, then kept alive (X only hides it)
     MainWindow? _popup; // small tray popup (compact layout)
     readonly FpsMeter _fps = new();
@@ -36,6 +36,8 @@ public sealed class TrayApp : ApplicationContext
         if (_cfg.FanControl) _fans.Reset(); // a previous run released to max fan
 
         _cfg.StartWithWindows = Autostart.IsEnabled(); // reflect the real task, never create it unasked
+        if (!AppIcon.Kinds.Contains(_cfg.Logo)) _cfg.Logo = "gauge"; // hand-edited config
+        _icon = AppIcon.Create(_cfg.Logo);
 
         var menu = new ContextMenuStrip();
         menu.Items.Add("Aç", null, (_, _) => OpenPanel());
@@ -129,6 +131,20 @@ public sealed class TrayApp : ApplicationContext
 
     bool _hudMoving;
 
+    // One choice for every place the mark shows: tray, taskbar/window icons; the page swaps its own image from state.
+    void SetLogo(string kind)
+    {
+        if (kind == _cfg.Logo) return;
+        _cfg.Logo = kind;
+        _cfg.Save(Config.DefaultPath);
+        var old = _icon;
+        _icon = AppIcon.Create(kind);
+        _tray.Icon = _icon;
+        if (_panel != null) _panel.Icon = _icon;
+        if (_popup != null) _popup.Icon = _icon;
+        old.Dispose();
+    }
+
     void SetHudMove(bool on)
     {
         if (on == _hudMoving) return;
@@ -183,6 +199,7 @@ public sealed class TrayApp : ApplicationContext
             case "openWindow": OpenPanel(); return;
             case "hud" when c.On is bool on: SetHud(on); break;
             case "hudMove" when c.On is bool on: SetHudMove(on); break;
+            case "logo" when c.Logo is string logo: SetLogo(logo); break;
             case "curve" when c.Kind is CurveKind k && c.Points is { } pts:
                 _cfg.Curves[k] = pts.Select(p => new[] { p[0], p[1] }).ToList(); // Bridge already validated
                 _cfg.Save(Config.DefaultPath);
@@ -290,7 +307,7 @@ public sealed class TrayApp : ApplicationContext
             _fans.InSafety, _fans.Failed ? "Fan kontrolü durdu, fanlar maksimumda." : null, rpm,
             _cfg.Curves[curve],
             r.CpuTemp is not (> 0 and < 120) ? null : _cfg.FanControl ? _fans.LastEffectiveTemp : _cfg.CurveFor(curve).EffectiveTemp(r),
-            _cfg.StartWithWindows, _cfg.BlockHub, _cfg.Curves, curve, HudOn: _cfg.HudOn, HudMoving: _hudMoving);
+            _cfg.StartWithWindows, _cfg.BlockHub, _cfg.Curves, curve, HudOn: _cfg.HudOn, HudMoving: _hudMoving, Logo: _cfg.Logo);
         var json = Bridge.ToStateJson(snap);
         try { _panel?.Push(json); } catch { }
         try { _popup?.Push(json); } catch { }

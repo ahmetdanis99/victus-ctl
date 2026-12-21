@@ -23,6 +23,7 @@ Performans modu, fan eğrisi, OMEN tuşu ve oyun içi overlay; hepsi tek bir pen
 | **Oyun overlay'i** | CPU %/°C, GPU %/°C ve FPS; taşınabilir, tıklamaları geçirir |
 | **Tepsi + pencere** | Tepsi simgesine tek tık: küçük panel. Çift tık: tam pencere |
 | **Eco modu** | NVIDIA ekran kartını kapatıp pil ömrünü uzatır |
+| **Simge seçimi** | Paneldeki logoya tıklayın: Gösterge (varsayılan) veya Victus. Seçim tepsi, görev çubuğu ve panelin hepsine uygulanır |
 
 ## Uyumluluk
 

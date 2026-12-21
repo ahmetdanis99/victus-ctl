@@ -5,14 +5,14 @@ using VictusCtl.Hardware;
 namespace VictusCtl.UI;
 
 public record PanelCommand(string Type, Mode? Mode = null, bool? On = null, int? Percent = null,
-    CurveKind? Kind = null, double[][]? Points = null);
+    CurveKind? Kind = null, double[][]? Points = null, string? Logo = null);
 
 public record PanelSnapshot(
     Mode Mode, SensorReading Reading, bool DgpuOn, bool FanControl, int? FanManualPercent,
     bool FanSafety, string? FanError, (int Cpu, int Gpu) Rpm, IReadOnlyList<double[]> FanCurve,
     double? EffectiveTemp, bool StartWithWindows, bool BlockHub,
     IReadOnlyDictionary<CurveKind, List<double[]>>? FanCurves = null, CurveKind ActiveCurve = CurveKind.Normal,
-    double FanFloorStopBelow = 50, double FanFloor = 20, bool HudOn = false, bool HudMoving = false);
+    double FanFloorStopBelow = 50, double FanFloor = 20, bool HudOn = false, bool HudMoving = false, string Logo = "gauge");
 
 public static class Bridge
 {
@@ -74,6 +74,10 @@ public static class Bridge
                         pts.Add(pair);
                     }
                     return Config.IsValidCurve(pts) ? new PanelCommand(type, Kind: kind, Points: pts.ToArray()) : null;
+                case "logo":
+                    if (!root.TryGetProperty("logo", out var lg) || lg.ValueKind != JsonValueKind.String) return null;
+                    var logo = lg.GetString();
+                    return AppIcon.Kinds.Contains(logo) ? new PanelCommand(type, Logo: logo) : null;
                 default:
                     return null;
             }
@@ -111,5 +115,6 @@ public static class Bridge
         blockHub = s.BlockHub,
         hudOn = s.HudOn,
         hudMoving = s.HudMoving,
+        logo = s.Logo,
     });
 }

@@ -12,6 +12,26 @@ public class BridgeTests
     public void Parse_OpenWindow() => Assert.Equal("openWindow", Bridge.Parse("{\"type\":\"openWindow\"}")!.Type);
 
     [Fact]
+    public void Parse_Logo_KnownOnly()
+    {
+        Assert.Equal("victus", Bridge.Parse("{\"type\":\"logo\",\"logo\":\"victus\"}")!.Logo);
+        Assert.Equal("gauge", Bridge.Parse("{\"type\":\"logo\",\"logo\":\"gauge\"}")!.Logo);
+        Assert.Null(Bridge.Parse("{\"type\":\"logo\",\"logo\":\"..\\\\evil\"}"));
+        Assert.Null(Bridge.Parse("{\"type\":\"logo\"}"));
+    }
+
+    [Fact]
+    public void State_CarriesLogo()
+    {
+        var s = new PanelSnapshot(Mode.Default, new SensorReading(50, 40, 10, 5), true, false, null, false, null, (0, 0),
+            new List<double[]>(), null, false, true, Logo: "victus");
+        Assert.Equal("victus", JsonDocument.Parse(Bridge.ToStateJson(s)).RootElement.GetProperty("logo").GetString());
+    }
+
+    [Fact]
+    public void Config_DefaultLogoIsOurs() => Assert.Equal("gauge", new Config().Logo);
+
+    [Fact]
     public void Parse_Mode_Valid()
     {
         var c = Bridge.Parse("{\"type\":\"mode\",\"mode\":\"Eco\"}");
