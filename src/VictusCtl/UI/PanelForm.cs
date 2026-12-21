@@ -15,8 +15,11 @@ public sealed class PanelForm : Form
     readonly CheckBox _auto = new() { Text = "Windows ile başlat" };
     bool _updating;
 
-    public PanelForm(Action<Mode> onMode, Action<int?> onManual, Action<bool> onAutostart)
+    readonly bool _fanControl;
+
+    public PanelForm(Action<Mode> onMode, Action<int?> onManual, Action<bool> onAutostart, bool fanControl = true)
     {
+        _fanControl = fanControl;
         FormBorderStyle = FormBorderStyle.None;
         ShowInTaskbar = false;
         TopMost = true;
@@ -55,6 +58,7 @@ public sealed class PanelForm : Form
         y += 26;
         _err.SetBounds(12, y, 276, 36);
         Controls.AddRange(new Control[] { _manual, _slider, _cpu, _gpu, _rpm, _auto, _err });
+        _manual.Visible = _slider.Visible = fanControl;
         ClientSize = new Size(300, y + 40);
 
         Deactivate += (_, _) => Hide();
@@ -72,7 +76,7 @@ public sealed class PanelForm : Form
             if (s.ManualPercent is int p) _slider.Value = Math.Clamp(p, 0, 100);
             _cpu.Text = $"CPU: {(s.CpuTemp is double c ? $"{c:0}°C" : "—")}";
             _gpu.Text = !s.DgpuOn ? "GPU: kapalı" : $"GPU: {(s.GpuTemp is double g ? $"{g:0}°C" : "—")}";
-            _rpm.Text = $"Fan: CPU {s.CpuRpm} rpm · GPU {s.GpuRpm} rpm";
+            _rpm.Text = _fanControl ? $"Fan: CPU {s.CpuRpm} rpm · GPU {s.GpuRpm} rpm" : "Fan: BIOS kontrolünde";
             _auto.Checked = s.StartWithWindows;
             _err.Text = s.FanError ?? "";
             _err.Visible = s.FanError != null;

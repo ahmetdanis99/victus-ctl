@@ -2,6 +2,20 @@ using VictusCtl.Core;
 
 namespace VictusCtl.Tests;
 
+public class ConfigFanControlTests
+{
+    // Fan control stays off until fan commands are verified safely (fans stopped at 100 °C on 2026-12-21).
+    [Fact] public void FanControl_IsOffByDefault() => Assert.False(new Config().FanControl);
+
+    [Fact] public void FanControl_MissingFromOldFile_IsOff()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"vc-{Guid.NewGuid()}.json");
+        File.WriteAllText(path, "{\"Mode\":\"Eco\"}");
+        try { Assert.False(Config.Load(path).FanControl); }
+        finally { File.Delete(path); }
+    }
+}
+
 public class ConfigTests : IDisposable
 {
     readonly string dir = Path.Combine(Path.GetTempPath(), "victus-test-" + Guid.NewGuid());

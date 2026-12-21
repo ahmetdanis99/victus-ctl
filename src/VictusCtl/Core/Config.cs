@@ -15,6 +15,8 @@ public class Config
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "victus-ctl", "config.json");
 
     public Mode Mode { get; set; } = Mode.Default;
+    /// <summary>Off: fans stay with the BIOS, the app sends no fan commands. Off until fan commands are verified safely.</summary>
+    public bool FanControl { get; set; }
     public int? ManualPercent { get; set; }
     public bool StartWithWindows { get; set; } = true;
     public double LoadWeight { get; set; } = 0.15;
