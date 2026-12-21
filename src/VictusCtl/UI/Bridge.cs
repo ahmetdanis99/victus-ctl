@@ -13,8 +13,9 @@ public record PanelSnapshot(
 
 public static class Bridge
 {
-    public static PanelCommand? Parse(string json)
+    public static PanelCommand? Parse(string? json)
     {
+        if (string.IsNullOrWhiteSpace(json)) return null;
         try
         {
             using var doc = JsonDocument.Parse(json);
@@ -48,8 +49,10 @@ public static class Bridge
                     return null;
             }
         }
-        catch (JsonException) { return null; }
+        catch (Exception) { return null; }
     }
+
+    static int Load(double v) => double.IsFinite(v) ? (int)Math.Round(Math.Clamp(v, 0, 100)) : 0;
 
     static double? Temp(double? t) =>
         t is { } v && v > 0 && v < 120 ? Math.Round(v, 1) : null;
@@ -60,8 +63,8 @@ public static class Bridge
         mode = s.Mode.ToString(),
         cpuTemp = Temp(s.Reading.CpuTemp),
         gpuTemp = Temp(s.Reading.GpuTemp),
-        cpuLoad = (int)Math.Round(s.Reading.CpuLoad),
-        gpuLoad = (int)Math.Round(s.Reading.GpuLoad),
+        cpuLoad = Load(s.Reading.CpuLoad),
+        gpuLoad = Load(s.Reading.GpuLoad),
         dgpuOn = s.DgpuOn,
         fanControl = s.FanControl,
         fanManualPercent = s.FanManualPercent,
@@ -69,7 +72,7 @@ public static class Bridge
         fanError = s.FanError,
         cpuRpm = s.Rpm.Cpu,
         gpuRpm = s.Rpm.Gpu,
-        fanCurve = s.FanCurve,
+        fanCurve = s.FanCurve.Where(p => p != null && p.All(double.IsFinite)).ToList(),
         effectiveTemp = Temp(s.EffectiveTemp),
         startWithWindows = s.StartWithWindows,
         blockHub = s.BlockHub,

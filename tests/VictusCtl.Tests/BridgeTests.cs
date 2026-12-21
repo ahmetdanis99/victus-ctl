@@ -40,6 +40,36 @@ public class BridgeTests
     }
 
     [Fact]
+    public void Parse_Null_ReturnsNull() => Assert.Null(Bridge.Parse(null!));
+
+    [Fact]
+    public void Parse_NonNumericPercent_ReturnsNull() =>
+        Assert.Null(Bridge.Parse("{\"type\":\"fanManual\",\"percent\":\"abc\"}"));
+
+    [Fact]
+    public void Parse_MissingPercent_ReturnsNull() =>
+        Assert.Null(Bridge.Parse("{\"type\":\"fanManual\"}"));
+
+    [Fact]
+    public void ToState_NaNLoad_IsZero()
+    {
+        var json = Bridge.ToStateJson(Snap(new SensorReading(50, 50, double.NaN, double.PositiveInfinity)));
+        Assert.Contains("\"cpuLoad\":0,", json);
+        Assert.Contains("\"gpuLoad\":0,", json);
+    }
+
+    [Fact]
+    public void ToState_NonFiniteCurvePoint_Dropped()
+    {
+        var s = Snap(new SensorReading(50, 50, 1, 1)) with
+        {
+            FanCurve = new List<double[]> { new[] { 45.0, 20.0 }, new[] { double.NaN, 50.0 }, new[] { 88.0, 100.0 } }
+        };
+        using var doc = JsonDocument.Parse(Bridge.ToStateJson(s));
+        Assert.Equal(2, doc.RootElement.GetProperty("fanCurve").GetArrayLength());
+    }
+
+    [Fact]
     public void Parse_Toggle_NeedsBool()
     {
         Assert.Null(Bridge.Parse("{\"type\":\"autostart\"}"));
