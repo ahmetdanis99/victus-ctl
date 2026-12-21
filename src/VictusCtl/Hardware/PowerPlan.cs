@@ -14,10 +14,13 @@ internal static class PowerPlan
         [PowerPlanKind.HighPerformance] = ("8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c", "ded574b5-45a0-4f42-8737-46345c09c238"),
     };
 
+    // Installed schemes don't change while we run; listing them spawns a process (slow).
+    private static readonly Lazy<string> Schemes = new(() => GpuSwitch.Run("powercfg", "/l").Out);
+
     public static void Set(PowerPlanKind k)
     {
         var (scheme, overlay) = Map[k];
-        if (GpuSwitch.Run("powercfg", "/l").Out.Contains(scheme, StringComparison.OrdinalIgnoreCase))
+        if (Schemes.Value.Contains(scheme, StringComparison.OrdinalIgnoreCase))
         {
             var r = GpuSwitch.Run("powercfg", $"/setactive {scheme}");
             if (r.Code != 0) throw new InvalidOperationException($"powercfg failed: {r.Code}");

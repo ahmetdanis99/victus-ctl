@@ -48,19 +48,26 @@ public sealed class TrayApp : ApplicationContext
 
     async void Request(Mode m, bool startup = false)
     {
+        // Overlay first, hardware after: applying takes ~1 s and the user felt the lag. Eco asks first, so it shows on success.
+        if (m != Mode.Eco) ShowOsd(m);
         try
         {
             if (startup) { await _modes.ReapplyAsync(); OnChanged(m); }
-            else await _modes.RequestAsync(m);
+            else if (await _modes.RequestAsync(m) && m == Mode.Eco) ShowOsd(m);
         }
-        catch (Exception ex) { Balloon($"Mod uygulanamadı ({m}): {ex.Message}"); }
+        catch (Exception ex)
+        {
+            Osd.Show("HATA", $"{m} uygulanamadı");
+            Balloon($"Mod uygulanamadı ({m}): {ex.Message}");
+        }
     }
+
+    void ShowOsd(Mode m) => Osd.Show(m.ToString().ToUpperInvariant(), Subtitle(m));
 
     void OnChanged(Mode m)
     {
         _cfg.Save(Config.DefaultPath);
         _tray.Text = $"victus-ctl — {m}";
-        Osd.Show(m.ToString().ToUpperInvariant(), Subtitle(m));
         if (_panel.Visible) Refresh();
     }
 
