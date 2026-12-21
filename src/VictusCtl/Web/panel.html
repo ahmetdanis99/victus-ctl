@@ -205,12 +205,14 @@ html[data-compact] .cfoot{display:flex;flex-direction:column;gap:10px;margin-top
     <li style="display:contents"><b>OMEN</b><span>sıradaki mod</span></li>
     <li style="display:contents"><b>Shift+OMEN</b><span>Sessiz</span></li>
     <li style="display:contents"><b>Ctrl+OMEN</b><span>Eko</span></li>
+    <li style="display:contents"><b>Alt+OMEN</b><span>Overlay</span></li>
   </ul>
 
   <div class="settings">
     <span class="label">Ayarlar</span>
     <button class="sw" id="swAuto" role="switch" aria-checked="false"><span>Windows ile başlat</span><span class="track" aria-hidden="true"></span></button>
     <button class="sw" id="swHub" role="switch" aria-checked="false"><span>OMEN tuşu Hub'ı açmasın</span><span class="track" aria-hidden="true"></span></button>
+    <button class="sw" id="swHud" role="switch" aria-checked="false"><span>Oyun overlay'i</span><span class="track" aria-hidden="true"></span></button>
   </div>
 </aside>
 
@@ -368,6 +370,7 @@ function makeMock(kind) {
         case 'curveReset': if (KINDS.includes(o.kind)) { s.fanCurves[o.kind] = copy(DEF[o.kind]); sync(); } emit(); break;
         case 'autostart': s.startWithWindows = !!o.on; emit(); break;
         case 'blockHub': s.blockHub = !!o.on; emit(); break;
+        case 'hud': s.hudOn = !!o.on; emit(); break;
       }
     }
   };
@@ -692,6 +695,7 @@ function render() {
 
   setSwitch('swAuto', pick('startWithWindows', !!S.startWithWindows));
   setSwitch('swHub', pick('blockHub', !!S.blockHub));
+  setSwitch('swHud', pick('hudOn', !!S.hudOn));
   renderChart();
 }
 
@@ -724,6 +728,7 @@ function toggle(id, key, type) {
 toggle('swFan', 'fanControl', 'fanControl');
 toggle('swAuto', 'startWithWindows', 'autostart');
 toggle('swHub', 'blockHub', 'blockHub');
+toggle('swHud', 'hudOn', 'hud');
 
 const segLocked = () => $('seg').classList.contains('disabled');
 $('segAuto').addEventListener('click', () => { if (segLocked()) return; want('fanManual', null); send({ type: 'fanManual', percent: null }); render(); });

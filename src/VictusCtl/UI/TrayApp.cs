@@ -22,6 +22,9 @@ public sealed class TrayApp : ApplicationContext
     readonly Icon _icon = AppIcon.Create();
     MainWindow? _panel; // app window: created on first open, then kept alive (X only hides it)
     MainWindow? _popup; // small tray popup (compact layout)
+    readonly FpsMeter _fps = new();
+    readonly System.Windows.Forms.Timer _hudTimer = new() { Interval = 1000 };
+    bool _fpsStarted;
 
     public TrayApp(bool startHidden = false)
     {
@@ -43,7 +46,11 @@ public sealed class TrayApp : ApplicationContext
         _tray.MouseDoubleClick += (_, e) => { if (e.Button == MouseButtons.Left) OpenPanel(); };
 
         // Step from Target (last pressed), not Current (last applied): presses during a ~1 s apply must not lag.
-        _key.Pressed += mods => _ui.BeginInvoke(() => Request(KeyMap.Next(_modes.Target, mods)));
+        _key.Pressed += mods => _ui.BeginInvoke(() =>
+        {
+            if (mods.HasFlag(Modifiers.Alt)) { SetHud(!_cfg.HudOn); Osd.Show("OVERLAY", _cfg.HudOn ? "açık" : "kapalı"); }
+            else Request(KeyMap.Next(_modes.Target, mods));
+        });
         _key.Start();
 
         int ticks = 0;
@@ -55,9 +62,30 @@ public sealed class TrayApp : ApplicationContext
         };
         _timer.Start();
 
+        _hudTimer.Tick += (_, _) =>
+        {
+            SensorReading r;
+            if (_cfg.FanControl && _fans.LastReading is { } last) r = last;
+            else try { r = _hw.Read(); } catch { r = new(null, null, 0, 0); }
+            Hud.Show(Hud.Format(r, _hw.DgpuOn, _fps.ForegroundFps()));
+        };
+        if (_cfg.HudOn) SetHud(true);
+
         SystemEvents.PowerModeChanged += OnPower;
         Request(_cfg.Mode, startup: true);
         if (!startHidden) OpenPanel();
+    }
+
+    void SetHud(bool on)
+    {
+        _cfg.HudOn = on;
+        _cfg.Save(Config.DefaultPath);
+        if (on)
+        {
+            if (!_fpsStarted) { _fps.Start(); _fpsStarted = true; } // ETW session stays up once started
+            _hudTimer.Start();
+        }
+        else { _hudTimer.Stop(); Hud.Hide(); }
     }
 
     MainWindow Host(bool compact)
@@ -102,6 +130,7 @@ public sealed class TrayApp : ApplicationContext
             case "blockHub" when c.On is bool on: _cfg.BlockHub = on; _cfg.Save(Config.DefaultPath); break;
             case "hide": _popup?.Hide(); break; // only the compact popup sends hide (Esc)
             case "openWindow": OpenPanel(); return;
+            case "hud" when c.On is bool on: SetHud(on); break;
             case "curve" when c.Kind is CurveKind k && c.Points is { } pts:
                 _cfg.Curves[k] = pts.Select(p => new[] { p[0], p[1] }).ToList(); // Bridge already validated
                 _cfg.Save(Config.DefaultPath);
@@ -200,7 +229,7 @@ public sealed class TrayApp : ApplicationContext
             _fans.InSafety, _fans.Failed ? "Fan kontrolü durdu, fanlar maksimumda." : null, rpm,
             _cfg.Curves[curve],
             r.CpuTemp is not (> 0 and < 120) ? null : _cfg.FanControl ? _fans.LastEffectiveTemp : _cfg.CurveFor(curve).EffectiveTemp(r),
-            _cfg.StartWithWindows, _cfg.BlockHub, _cfg.Curves, curve);
+            _cfg.StartWithWindows, _cfg.BlockHub, _cfg.Curves, curve, HudOn: _cfg.HudOn);
         var json = Bridge.ToStateJson(snap);
         try { _panel?.Push(json); } catch { }
         try { _popup?.Push(json); } catch { }
@@ -218,6 +247,9 @@ public sealed class TrayApp : ApplicationContext
     {
         SystemEvents.PowerModeChanged -= OnPower;
         _timer.Stop();
+        _hudTimer.Stop();
+        Hud.Hide();
+        _fps.Dispose();
         _key.Dispose();
         ReleaseFans();
         _panel?.AllowClose();

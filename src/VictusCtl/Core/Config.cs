@@ -19,6 +19,8 @@ public class Config
     public bool FanControl { get; set; }
     /// <summary>Stop OMEN Hub's background process so the OMEN key no longer opens the Hub.</summary>
     public bool BlockHub { get; set; } = true;
+    /// <summary>Always-on-top game HUD (CPU/GPU load and temp, FPS).</summary>
+    public bool HudOn { get; set; }
     public int? ManualPercent { get; set; }
     public bool StartWithWindows { get; set; } = true;
     public double LoadWeight { get; set; } = 0.15;
