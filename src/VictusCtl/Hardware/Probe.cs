@@ -78,14 +78,27 @@ public static class Probe
         }
         if (Ask("fan level 30 then 45") && Safe())
         {
-            foreach (byte lvl in new byte[] { 30, 45 })
+            try
             {
-                if (!Safe()) break;
-                Try($"fan level {lvl}", () => Q(BiosCodes.FanLevelSet, new[] { lvl, lvl }, 0)); Pause();
-                Try("fan speed", () => Q(BiosCodes.FanSpeedGet, Array.Empty<byte>(), 128));
+                foreach (byte lvl in new byte[] { 30, 45 })
+                {
+                    if (!Safe()) break;
+                    Try($"fan level {lvl}", () => Q(BiosCodes.FanLevelSet, new[] { lvl, lvl }, 0));
+                    bool hot = false;
+                    for (int i = 0; i < 5 && !hot; i++)
+                    {
+                        Thread.Sleep(1000);
+                        hot = !Safe();
+                    }
+                    if (hot) break; // finally sends max fan
+                    Try("fan speed", () => Q(BiosCodes.FanSpeedGet, Array.Empty<byte>(), 128));
+                }
             }
-            Try("restore: max fan on", () => Q(BiosCodes.MaxFanSet, new byte[] { 1 }, 0));
-            Console.WriteLine("Fanlar maksimumda bırakıldı, yeniden başlatınca BIOS'a döner.");
+            finally
+            {
+                try { Q(BiosCodes.MaxFanSet, new byte[] { 1 }, 0); } catch { }
+                Console.WriteLine("Fanlar maksimumda bırakıldı, yeniden başlatınca BIOS'a döner.");
+            }
         }
 
         Console.WriteLine("== raw hpqBEvnt for 20 s: press OMEN, Shift+OMEN, Ctrl+OMEN ==");
