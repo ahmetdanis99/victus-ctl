@@ -48,32 +48,21 @@ public sealed class TrayApp : ApplicationContext
         _tray.MouseDoubleClick += (_, e) => { if (e.Button == MouseButtons.Left) OpenPanel(); };
 
         // Step from Target (last pressed), not Current (last applied): presses during a ~1 s apply must not lag.
-        _key.Pressed += mods =>
+        _key.Pressed += mods => _ui.BeginInvoke(() =>
         {
-            var t0 = System.Diagnostics.Stopwatch.GetTimestamp();
-            _ui.BeginInvoke(() =>
-            {
-                var queued = System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
-                if (mods.HasFlag(Modifiers.Alt)) SetHud(!_cfg.HudOn); // the HUD appearing/disappearing is the feedback
-                else Request(KeyMap.Next(_modes.Target, mods), osd: true);
-                LagLog($"key {mods}: wait {queued:0} ms, shown {System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds:0} ms");
-            });
-        };
+            if (mods.HasFlag(Modifiers.Alt)) SetHud(!_cfg.HudOn); // the HUD appearing/disappearing is the feedback
+            else Request(KeyMap.Next(_modes.Target, mods), osd: true);
+        });
         _key.Start();
 
-        int ticks = 0;
-        _timer.Tick += (_, _) =>
-        {
-            var t0 = System.Diagnostics.Stopwatch.GetTimestamp();
-            if (_cfg.FanControl) _fans.Tick();
-            if (_panel is { Visible: true } || _popup is { Visible: true }) Push();
-            var busy = System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
-            if (busy > 50) LagLog($"timer blocked UI {busy:0} ms");
-            if (ticks % 5 == 0) Task.Run(() => HubBlocker.Run(_cfg.BlockHub)); // every 10 s, off the UI thread
-            if (_cfg.FanControl && ticks % 30 == 0) RearmFans(); // every 60 s: BIOS drops our levels ~2 min after a policy write
-            ticks++;
-        };
+        _timer.Tick += (_, _) => { if (_panel is { Visible: true } || _popup is { Visible: true }) RefreshPanelData(); };
         _timer.Start();
+        _fanThread = new Thread(FanLoop) { IsBackground = true, Name = "victus-ctl fans" };
+        _fanThread.Start();
+
+        // "victus-ctl --exit" (setup/uninstall) sets this: quit through ExitThread so fans are released safely.
+        _exitEvent = new EventWaitHandle(false, EventResetMode.AutoReset, Program.ExitEventName);
+        ThreadPool.RegisterWaitForSingleObject(_exitEvent, (_, _) => _ui.BeginInvoke(new Action(ExitThread)), null, -1, true);
 
         _hudTimer.Tick += (_, _) => { ShowHud(); RefreshHudReading(); };
         if (_cfg is { HudX: int hx, HudY: int hy }) Hud.Position = new Point(hx, hy);
@@ -90,8 +79,61 @@ public sealed class TrayApp : ApplicationContext
     /// </summary>
     void RearmFans()
     {
-        try { _hw.SetThermalPolicy(ModeProfiles.For(_modes.Current).Policy); } catch { }
-        _fans.ForceResend();
+        lock (_fanLock)
+        {
+            try { _hw.SetThermalPolicy(ModeProfiles.For(_modes.Current).Policy); } catch { }
+            _fans.ForceResend();
+        }
+    }
+
+    readonly object _fanLock = new(); // fan writes vs release: a late tick must never lower fans after release
+    volatile bool _stopping;
+    readonly Thread _fanThread;
+    readonly EventWaitHandle _exitEvent;
+
+    // Fan control, BIOS re-arm and Hub blocking run here. On the UI thread the WMI + nvidia-smi work blocked it
+    // ~400 ms every 2 s and OMEN-key presses waited 182–315 ms behind it (measured 2026-12-21).
+    void FanLoop()
+    {
+        for (int ticks = 0; !_stopping; ticks++)
+        {
+            lock (_fanLock)
+            {
+                if (_stopping) break;
+                if (_cfg.FanControl)
+                {
+                    _fans.Tick();
+                    if (ticks % 30 == 0) RearmFans(); // every 60 s: BIOS drops our levels ~2 min after a policy write
+                }
+            }
+            if (ticks % 5 == 0) { try { HubBlocker.Run(_cfg.BlockHub); } catch { } } // every 10 s
+            Thread.Sleep(2000);
+        }
+    }
+
+    SensorReading _panelReading = new(null, null, 0, 0);
+    (int Cpu, int Gpu) _panelRpm;
+    bool _panelReadBusy;
+
+    // Same idea as the HUD: read off the UI thread, then push. Push() itself never touches hardware.
+    void RefreshPanelData()
+    {
+        if (_panelReadBusy) return;
+        _panelReadBusy = true;
+        var useFanReading = _cfg.FanControl && _fans.LastReading != null;
+        Task.Run(() =>
+        {
+            SensorReading r = _panelReading;
+            if (!useFanReading) try { r = _hw.Read(); } catch { r = new(null, null, 0, 0); }
+            (int Cpu, int Gpu) rpm = (0, 0);
+            try { rpm = _hw.FanRpm(); } catch { } // read-only; BIOS mode must not show "0 rpm" as if fans were dead
+            return (r, rpm);
+        }).ContinueWith(t => _ui.BeginInvoke(() =>
+        {
+            (_panelReading, _panelRpm) = t.Result;
+            _panelReadBusy = false;
+            Push();
+        }));
     }
 
     void SetHud(bool on)
@@ -174,6 +216,7 @@ public sealed class TrayApp : ApplicationContext
         _popup?.Hide();
         _panel ??= Host(compact: false);
         Push();
+        RefreshPanelData();
         _panel.ShowAndFocus();
     }
 
@@ -183,6 +226,7 @@ public sealed class TrayApp : ApplicationContext
         // The click that steals focus already hid the popup (Deactivate); treat it as "close", not "reopen".
         if (_popup.Visible || DateTime.UtcNow - _popup.HiddenAt < TimeSpan.FromMilliseconds(300)) { _popup.Hide(); return; }
         Push();
+        RefreshPanelData();
         _popup.ShowAndFocus();
     }
 
@@ -200,12 +244,13 @@ public sealed class TrayApp : ApplicationContext
             case "hud" when c.On is bool on: SetHud(on); break;
             case "hudMove" when c.On is bool on: SetHudMove(on); break;
             case "logo" when c.Logo is string logo: SetLogo(logo); break;
+            // Swap the whole dictionary (atomic reference write): the fan thread reads curves while we edit.
             case "curve" when c.Kind is CurveKind k && c.Points is { } pts:
-                _cfg.Curves[k] = pts.Select(p => new[] { p[0], p[1] }).ToList(); // Bridge already validated
+                _cfg.Curves = new(_cfg.Curves) { [k] = pts.Select(p => new[] { p[0], p[1] }).ToList() }; // Bridge already validated
                 _cfg.Save(Config.DefaultPath);
                 break;
             case "curveReset" when c.Kind is CurveKind k:
-                _cfg.Curves[k] = Config.DefaultCurve(k);
+                _cfg.Curves = new(_cfg.Curves) { [k] = Config.DefaultCurve(k) };
                 _cfg.Save(Config.DefaultPath);
                 break;
         }
@@ -231,13 +276,6 @@ public sealed class TrayApp : ApplicationContext
     }
 
     void ShowOsd(Mode m) => Osd.Show(m.ToString().ToUpperInvariant(), Subtitle(m));
-
-    // shortcut: temporary lag diagnostics for the slow-OSD report (2026-12-21); delete once the cause is fixed.
-    static readonly string LagFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "victus-ctl", "lag.log");
-    static void LagLog(string line)
-    {
-        try { File.AppendAllText(LagFile, $"{DateTime.Now:HH:mm:ss.fff} {line}{Environment.NewLine}"); } catch { }
-    }
 
     void OnChanged(Mode m)
     {
@@ -271,8 +309,11 @@ public sealed class TrayApp : ApplicationContext
         }
         else
         {
-            _cfg.FanControl = false;
-            try { _hw.ReleaseFanControl(); } catch { }
+            lock (_fanLock) // no tick may slip in between "off" and the release
+            {
+                _cfg.FanControl = false;
+                try { _hw.ReleaseFanControl(); } catch { }
+            }
             Balloon("Fan kontrolü kapatıldı. Fanlar maksimumda; yeniden başlatınca BIOS'a döner.");
         }
         _cfg.Save(Config.DefaultPath);
@@ -297,12 +338,9 @@ public sealed class TrayApp : ApplicationContext
     void Push()
     {
         if (_panel == null && _popup == null) return;
-        SensorReading r;
-        (int Cpu, int Gpu) rpm = (0, 0);
-        // Reuse the fan loop's reading: a second read doubles WMI + nvidia-smi on the UI thread and skews CPU load.
-        if (_cfg.FanControl && _fans.LastReading is { } last) r = last;
-        else try { r = _hw.Read(); } catch { r = new(null, null, 0, 0); }
-        try { rpm = _hw.FanRpm(); } catch { } // read-only; BIOS mode must not show "0 rpm" as if fans were dead
+        // No hardware here (UI thread): the fan loop's reading, or the last background read.
+        var r = _cfg.FanControl && _fans.LastReading is { } last ? last : _panelReading;
+        var rpm = _panelRpm;
         var curve = ModeProfiles.For(_modes.Current).Curve;
         var snap = new PanelSnapshot(_modes.Target, r, _hw.DgpuOn, _cfg.FanControl, _cfg.ManualPercent,
             _fans.InSafety, _fans.Failed ? "Fan kontrolü durdu, fanlar maksimumda." : null, rpm,
@@ -319,7 +357,11 @@ public sealed class TrayApp : ApplicationContext
     /// <summary>Best effort; only touches fans when this app controls them.</summary>
     public void ReleaseFans()
     {
-        if (_cfg.FanControl) _hw.ReleaseFanControl();
+        _stopping = true;
+        // Wait for a running tick so it can't lower fans after us, but never hang a crash path on it.
+        var got = Monitor.TryEnter(_fanLock, 3000);
+        try { if (_cfg.FanControl) _hw.ReleaseFanControl(); }
+        finally { if (got) Monitor.Exit(_fanLock); }
     }
 
     protected override void ExitThreadCore()
