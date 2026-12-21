@@ -78,6 +78,29 @@ public class FanControllerTests
         Assert.True(fc.Failed);
         hw.ThrowOnSetFanLevel = false;
         fc.Tick();
-        Assert.Empty(hw.Calls);
+        // On failure it falls back to max fan once, then sends nothing more.
+        Assert.Equal(new[] { "SetMaxFan(True)" }, hw.Calls);
+    }
+
+    // Probe 2026-12-21: BIOS temperature query returned 0 °C on real hardware.
+    [Theory]
+    [InlineData(0.0)]
+    [InlineData(-5.0)]
+    [InlineData(130.0)]
+    public void Tick_ImplausibleCpuTemp_GoesMaxFan(double t)
+    {
+        var (hw, fc) = Make();
+        hw.Reading = new(t, null, 0, 0);
+        fc.Tick();
+        Assert.Equal(new[] { "SetMaxFan(True)" }, hw.Calls);
+    }
+
+    [Fact] public void Tick_ManualZero_IsFlooredAt20Percent()
+    {
+        var (hw, fc) = Make();
+        fc.ManualPercent = 0;
+        hw.Reading = new(50, null, 0, 0);
+        fc.Tick();
+        Assert.Equal(new[] { "SetFanLevel(10,10)" }, hw.Calls);
     }
 }

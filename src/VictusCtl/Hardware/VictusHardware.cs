@@ -38,11 +38,11 @@ public class VictusHardware : IHardware
     public void SetMaxFan(bool on) =>
         HpBios.Call(BiosCodes.Command, BiosCodes.MaxFanSet, new byte[] { (byte)(on ? 1 : 0) }, 0);
 
-    // Candidate: BIOS reverts on its own once we stop sending; also clear max-fan and level. Confirm by probe.
+    // shortcut: a real "back to BIOS auto" command is unverified; level 0 stopped the fans at 100 °C (2026-12-21).
+    // Until a safe release is verified, releasing means max fan.
     public void ReleaseFanControl()
     {
-        try { SetMaxFan(false); } catch { }
-        try { SetFanLevel(0, 0); } catch { }
+        try { SetMaxFan(true); } catch { }
     }
 
     public void SetThermalPolicy(ThermalPolicy p)

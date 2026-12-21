@@ -34,7 +34,8 @@ public static class HpBios
                 using var res = inst.InvokeMethod($"hpqBIOSInt{outputSize}", p, null);
                 using var o = (ManagementBaseObject)res["OutData"];
                 int rc = Convert.ToInt32(o["rwReturnCode"]);
-                var data = o["Data"] as byte[] ?? Array.Empty<byte>();
+                // hpqBDataOut0 has no Data property; reading it threw "Not found" AFTER the command ran (2026-12-21).
+                var data = outputSize == 0 ? Array.Empty<byte>() : o["Data"] as byte[] ?? Array.Empty<byte>();
                 if (rc != 0) throw new HpBiosException(rc);
                 return (rc, data);
             }

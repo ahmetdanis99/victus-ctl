@@ -25,13 +25,19 @@ public class FanController(IHardware hw, Func<CurveKind, FanCurve> curves)
         {
             Failed = true;
             Error?.Invoke(ex.Message);
+            try { hw.SetMaxFan(true); } catch { } // never leave fans at an unknown low level
         }
     }
+
+    const double MinManualPercent = 20;
+    static bool Plausible(double? t) => t is > 0 and < 120; // BIOS returned 0 °C on real hardware
 
     void TickCore()
     {
         var r = hw.Read();
-        double? raw = r.CpuTemp is null ? null : Math.Max(r.CpuTemp.Value, r.GpuTemp ?? r.CpuTemp.Value);
+        double? cpu = Plausible(r.CpuTemp) ? r.CpuTemp : null;
+        double? gpu = Plausible(r.GpuTemp) ? r.GpuTemp : null;
+        double? raw = cpu is null ? null : Math.Max(cpu.Value, gpu ?? cpu.Value);
 
         if (raw is null || (!safety && raw >= SafetyOn))
         {
@@ -47,7 +53,7 @@ public class FanController(IHardware hw, Func<CurveKind, FanCurve> curves)
         }
 
         var eff = curves(Curve).EffectiveTemp(r);
-        var percent = ManualPercent ?? curves(Curve).PercentFor(eff);
+        var percent = ManualPercent is int m ? Math.Max(m, MinManualPercent) : curves(Curve).PercentFor(eff);
         var level = (int)Math.Round(percent / 100 * hw.MaxFanLevel, MidpointRounding.AwayFromZero);
 
         if (ManualPercent is null && lastLevel is int last && level < last && eff > raiseTemp - Hysteresis)
