@@ -136,6 +136,7 @@ input[type=range]::-moz-range-thumb{width:10px;height:10px;border-radius:50%;bac
 .c-dot{transition:transform 400ms var(--ease)}
 .c-dot circle{fill:#fff;stroke:var(--bg);stroke-width:2}
 .c-dot.none{opacity:0}
+.c-dot-t{fill:var(--muted);font-size:11px}
 .safe .c-dot circle{fill:var(--red)}
 .h{cursor:grab}
 .h:active{cursor:grabbing}
@@ -481,6 +482,7 @@ function buildChart() {
   const curve = el('path', { class: 'c-curve' }, svg);
   const dot = el('g', { class: 'c-dot none' }, svg);
   el('circle', { r: 4 }, dot);
+  el('text', { class: 'c-dot-t', x: -10, y: -10, 'text-anchor': 'end' }, dot);
   const handles = [];
   for (let i = 0; i < 5; i++) {
     const g = el('g', { class: 'h', tabindex: 0, role: 'slider', 'aria-label': `Nokta ${i + 1}`, 'aria-valuemin': 0, 'aria-valuemax': 100 }, svg);
@@ -617,6 +619,11 @@ function renderChart() {
     if (first) G.dot.style.transition = 'none';   // appear in place, don't fly in from the corner
     G.dot.style.transform = `translate(${X(eff).toFixed(1)}px,${Y(p).toFixed(1)}px)`;
     if (first) { G.dot.getBoundingClientRect(); G.dot.style.transition = ''; }
+    // the dot sits at the *effective* temperature (hottest sensor + load share): say so next to it
+    const real = Math.max(num(S.cpuTemp) ? S.cpuTemp : 0, num(S.gpuTemp) ? S.gpuTemp : 0);
+    const boost = Math.round(eff - real), lbl = G.dot.querySelector('text');
+    lbl.textContent = manual == null && !safety && real > 0 && boost >= 1 ? `${Math.round(real)}° + ${boost} yük` : (real > 0 ? `${Math.round(real)}°` : '');
+    lbl.setAttribute('y', p > 90 ? 18 : -10);
     G.dot.classList.remove('none');
   } else G.dot.classList.add('none');
   const fd = document.activeElement;
