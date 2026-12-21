@@ -25,7 +25,8 @@ public class VictusHardware : IHardware
     public int MinFanLevel => BiosCodes.MinRunLevel;
     public bool DgpuOn { get; private set; }
 
-    public SensorReading Read() => _sensors.Read(DgpuOn);
+    // Locked: the HUD reads on a worker thread while the panel and fan loop read on the UI thread.
+    public SensorReading Read() { lock (_sensors) return _sensors.Read(DgpuOn); }
 
     // Fan-level get returns the actual speed in rpm/100 per fan (verified against the speed bytes on 2026-12-21).
     public (int Cpu, int Gpu) FanRpm() =>

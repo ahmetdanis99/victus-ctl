@@ -64,13 +64,7 @@ public sealed class TrayApp : ApplicationContext
         };
         _timer.Start();
 
-        _hudTimer.Tick += (_, _) =>
-        {
-            SensorReading r;
-            if (_cfg.FanControl && _fans.LastReading is { } last) r = last;
-            else try { r = _hw.Read(); } catch { r = new(null, null, 0, 0); }
-            Hud.Show(r, _hw.DgpuOn, _fps.ForegroundFps());
-        };
+        _hudTimer.Tick += (_, _) => { ShowHud(); RefreshHudReading(); };
         if (_cfg is { HudX: int hx, HudY: int hy }) Hud.Position = new Point(hx, hy);
         if (_cfg.HudOn) SetHud(true);
 
@@ -95,10 +89,33 @@ public sealed class TrayApp : ApplicationContext
         _cfg.Save(Config.DefaultPath);
         if (on)
         {
-            if (!_fpsStarted) { _fps.Start(); _fpsStarted = true; } // ETW session stays up once started
+            // ETW session stays up once started; starting it takes a moment, so keep it off the UI thread.
+            if (!_fpsStarted) { _fpsStarted = true; Task.Run(_fps.Start); }
+            ShowHud(); // appear on the press itself, with the last reading, not on the next timer tick
+            RefreshHudReading();
             _hudTimer.Start();
         }
         else { SetHudMove(false); _hudTimer.Stop(); Hud.Hide(); }
+    }
+
+    SensorReading _hudReading = new(null, null, 0, 0);
+    bool _hudReadBusy;
+
+    void ShowHud() => Hud.Show(_hudReading, _hw.DgpuOn, _fps.ForegroundFps());
+
+    // WMI + nvidia-smi take a few hundred ms: read off the UI thread so a key press (Alt+OMEN, OMEN) is never queued behind it.
+    void RefreshHudReading()
+    {
+        if (_cfg.FanControl && _fans.LastReading is { } last) { _hudReading = last; return; }
+        if (_hudReadBusy) return;
+        _hudReadBusy = true;
+        Task.Run(() => { try { return _hw.Read(); } catch { return new SensorReading(null, null, 0, 0); } })
+            .ContinueWith(t => _ui.BeginInvoke(() =>
+            {
+                _hudReading = t.Result;
+                _hudReadBusy = false;
+                if (_cfg.HudOn) ShowHud();
+            }));
     }
 
     bool _hudMoving;
