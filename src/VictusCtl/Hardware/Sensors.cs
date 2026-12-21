@@ -30,11 +30,20 @@ internal class Sensors
             {
                 // shortcut: spawns a process every 2 s (~30 ms); switch to NVML P/Invoke if CPU idle target is missed.
                 var r = GpuSwitch.Run(NvidiaSmi, "--query-gpu=temperature.gpu,utilization.gpu --format=csv,noheader,nounits");
-                var f = r.Out.Split(',');
-                if (r.Code == 0 && f.Length >= 2) { gpuT = double.Parse(f[0].Trim()); gpuL = double.Parse(f[1].Trim()); }
+                if (r.Code == 0 && ParseNvidiaSmi(r.Out) is { } g) { gpuT = g.Temp; gpuL = g.Load; }
             }
             catch { gpuT = null; gpuL = 0; }
         }
         return new SensorReading(cpuT, gpuT, load, gpuL);
+    }
+
+    /// <summary>"38.84, 0" → (38.84, 0). nvidia-smi always uses '.', so parse invariant (tr-TR reads it as 3884).</summary>
+    internal static (double Temp, double Load)? ParseNvidiaSmi(string output)
+    {
+        var f = output.Split(',');
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        const System.Globalization.NumberStyles st = System.Globalization.NumberStyles.Float;
+        return f.Length >= 2 && double.TryParse(f[0].Trim(), st, inv, out var t) && double.TryParse(f[1].Trim(), st, inv, out var l)
+            ? (t, l) : null;
     }
 }

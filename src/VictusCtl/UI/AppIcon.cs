@@ -8,7 +8,7 @@ public static class AppIcon
 {
     [DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr h);
 
-    public static Icon Create(int size = 64)
+    public static Icon Create(int size = 128) // large source so taskbar (32–48 px at high DPI) scales down, not up
     {
         using var s = typeof(AppIcon).Assembly.GetManifestResourceStream("victus-v.png");
         if (s == null) return (Icon)SystemIcons.Application.Clone();
