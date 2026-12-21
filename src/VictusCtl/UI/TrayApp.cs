@@ -58,7 +58,9 @@ public sealed class TrayApp : ApplicationContext
         {
             if (_cfg.FanControl) _fans.Tick();
             if (_panel is { Visible: true } || _popup is { Visible: true }) Push();
-            if (ticks++ % 5 == 0) Task.Run(() => HubBlocker.Run(_cfg.BlockHub)); // every 10 s, off the UI thread
+            if (ticks % 5 == 0) Task.Run(() => HubBlocker.Run(_cfg.BlockHub)); // every 10 s, off the UI thread
+            if (_cfg.FanControl && ticks % 30 == 0) RearmFans(); // every 60 s: BIOS drops our levels ~2 min after a policy write
+            ticks++;
         };
         _timer.Start();
 
@@ -74,6 +76,16 @@ public sealed class TrayApp : ApplicationContext
         SystemEvents.PowerModeChanged += OnPower;
         Request(_cfg.Mode, startup: true);
         if (!startHidden) OpenPanel();
+    }
+
+    /// <summary>
+    /// HP BIOS honours fan-level writes only for ~2 min after a thermal-policy write (measured 2026-12-21 with probe fancal),
+    /// so re-write the current mode's policy and resend the level.
+    /// </summary>
+    void RearmFans()
+    {
+        try { _hw.SetThermalPolicy(ModeProfiles.For(_modes.Current).Policy); } catch { }
+        _fans.ForceResend();
     }
 
     void SetHud(bool on)
@@ -164,6 +176,7 @@ public sealed class TrayApp : ApplicationContext
 
     void OnChanged(Mode m)
     {
+        _fans.ForceResend(); // the mode change just wrote a thermal policy: our level must be sent again
         _cfg.Save(Config.DefaultPath);
         _tray.Text = $"victus-ctl — {m}";
         Push();
@@ -189,6 +202,7 @@ public sealed class TrayApp : ApplicationContext
                     MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
             _fans.Reset(); // fans may still be at max from an earlier release
             _cfg.FanControl = true;
+            RearmFans();
         }
         else
         {

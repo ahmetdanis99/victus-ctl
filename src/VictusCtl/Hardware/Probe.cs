@@ -183,6 +183,7 @@ public static class Probe
     /// <summary>Holds level n for 8 s while watching temp every second; false = too hot, aborted.</summary>
     static bool Hold(byte n)
     {
+        Q(BiosCodes.ThermalSet, new byte[] { 0xFF, BiosCodes.ThermalDefault, 0, 0 }, 0); // re-arms manual fan levels
         Q(BiosCodes.FanLevelSet, new[] { n, n }, 0);
         for (int i = 0; i < 8; i++) { Thread.Sleep(1000); if (!Safe()) return false; }
         Console.WriteLine($"  set {n} ({n * 100} rpm hedef) → okunan {Levels()}");

@@ -125,6 +125,21 @@ public class FanControllerTests
         Assert.Equal(new[] { "SetMaxFan(True)" }, hw.Calls);
     }
 
+    // Hardware 2026-12-21: BIOS honours fan levels only ~2 min after a thermal-policy write; after re-writing it
+    // the controller must send its level again even though the level did not change.
+    [Fact] public void ForceResend_SendsSameLevelAgain()
+    {
+        var (hw, fc) = Make();
+        hw.Reading = new(70, null, 0, 0);
+        fc.Tick();
+        hw.Calls.Clear();
+        fc.Tick();
+        Assert.Empty(hw.Calls); // unchanged level is not resent within 60 s
+        fc.ForceResend();
+        fc.Tick();
+        Assert.Equal(new[] { "SetFanLevel(28,28)" }, hw.Calls);
+    }
+
     [Fact] public void Tick_ExposesLastReading()
     {
         var (hw, fc) = Make();

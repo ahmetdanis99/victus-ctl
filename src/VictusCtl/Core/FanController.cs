@@ -21,6 +21,9 @@ public class FanController(IHardware hw, Func<CurveKind, FanCurve> curves)
     public SensorReading? LastReading { get; private set; }
     public event Action<string>? Error;
 
+    /// <summary>Send the current level on the next tick even if unchanged (after a thermal-policy write re-arms the BIOS).</summary>
+    public void ForceResend() => lastSent = DateTime.MinValue;
+
     /// <summary>Call when fan control (re)starts: fans may still be at max from an earlier release.</summary>
     public void Reset()
     {
