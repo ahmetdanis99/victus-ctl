@@ -42,7 +42,8 @@ public sealed class TrayApp : ApplicationContext
         _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) TogglePopup(); };
         _tray.MouseDoubleClick += (_, e) => { if (e.Button == MouseButtons.Left) OpenPanel(); };
 
-        _key.Pressed += mods => _ui.BeginInvoke(() => Request(KeyMap.Next(_modes.Current, mods)));
+        // Step from Target (last pressed), not Current (last applied): presses during a ~1 s apply must not lag.
+        _key.Pressed += mods => _ui.BeginInvoke(() => Request(KeyMap.Next(_modes.Target, mods)));
         _key.Start();
 
         int ticks = 0;
@@ -195,7 +196,7 @@ public sealed class TrayApp : ApplicationContext
         else try { r = _hw.Read(); } catch { r = new(null, null, 0, 0); }
         try { rpm = _hw.FanRpm(); } catch { } // read-only; BIOS mode must not show "0 rpm" as if fans were dead
         var curve = ModeProfiles.For(_modes.Current).Curve;
-        var snap = new PanelSnapshot(_modes.Current, r, _hw.DgpuOn, _cfg.FanControl, _cfg.ManualPercent,
+        var snap = new PanelSnapshot(_modes.Target, r, _hw.DgpuOn, _cfg.FanControl, _cfg.ManualPercent,
             _fans.InSafety, _fans.Failed ? "Fan kontrolü durdu, fanlar maksimumda." : null, rpm,
             _cfg.Curves[curve],
             r.CpuTemp is not (> 0 and < 120) ? null : _cfg.FanControl ? _fans.LastEffectiveTemp : _cfg.CurveFor(curve).EffectiveTemp(r),

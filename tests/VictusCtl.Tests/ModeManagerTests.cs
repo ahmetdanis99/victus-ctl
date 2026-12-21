@@ -52,15 +52,34 @@ public class ModeManagerTests
         Assert.Equal("SetDgpu(True)", hw.Calls.Last(c => c.StartsWith("SetDgpu")));
     }
 
-    [Fact] public async Task Request_WhileApplying_IsDropped()
+    // OMEN key mashed while a mode is applying (~1 s): every press counts for the next one, the last press wins.
+    [Fact] public async Task Request_WhileApplying_LastWins()
     {
         var (hw, _, mm) = Make();
         hw.DgpuGate = new(TaskCreationOptions.RunContinuationsAsynchronously);
         var first = mm.RequestAsync(Mode.Eco);
-        Assert.False(await mm.RequestAsync(Mode.Performance));
+        Assert.True(await mm.RequestAsync(Mode.Performance)); // queued, not dropped
+        Assert.True(await mm.RequestAsync(Mode.Quiet));
+        Assert.Equal(Mode.Quiet, mm.Target); // next key press computes from here, instantly
         hw.DgpuGate.SetResult();
         Assert.True(await first);
-        Assert.Equal(Mode.Eco, mm.Current);
+        Assert.Equal(Mode.Quiet, mm.Current);
+        Assert.DoesNotContain("SetThermalPolicy(Performance)", hw.Calls); // skipped, superseded
+    }
+
+    [Fact] public async Task Target_IsCurrent_WhenIdle()
+    {
+        var (_, _, mm) = Make();
+        await mm.RequestAsync(Mode.Performance);
+        Assert.Equal(Mode.Performance, mm.Target);
+    }
+
+    [Fact] public async Task Eco_Cancelled_TargetFallsBack()
+    {
+        var hwProcs = Make((_, _) => false);
+        hwProcs.hw.Processes.Add("game.exe");
+        await hwProcs.mm.RequestAsync(Mode.Eco);
+        Assert.Equal(Mode.Default, hwProcs.mm.Target);
     }
 
     [Fact] public async Task Reapply_SendsCurrentProfileAgain()
