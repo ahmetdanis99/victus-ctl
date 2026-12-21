@@ -46,10 +46,20 @@ public sealed class FpsMeter : IDisposable
         try
         {
             GetWindowThreadProcessId(GetForegroundWindow(), out var pid);
-            return pid == 0 ? null : _counter.Fps((int)pid, Stopwatch.GetTimestamp());
+            if (pid == 0) return null;
+            var now = Stopwatch.GetTimestamp();
+            var own = _counter.Fps((int)pid, now);
+            if (own != null) return own;
+            // Browsers present from a separate process with the same exe name (firefox: verified 2026-12-21).
+            using var fg = Process.GetProcessById((int)pid);
+            var siblings = Process.GetProcessesByName(fg.ProcessName);
+            try { return Pick(null, siblings.Select(p => _counter.Fps(p.Id, now))); }
+            finally { foreach (var p in siblings) p.Dispose(); }
         }
         catch { return null; }
     }
+
+    internal static double? Pick(double? own, IEnumerable<double?> siblings) => own ?? siblings.Max();
 
     public void Dispose()
     {

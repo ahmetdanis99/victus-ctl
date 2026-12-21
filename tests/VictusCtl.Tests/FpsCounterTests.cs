@@ -6,6 +6,11 @@ public class FpsCounterTests
 {
     const long S = 1000; // ticks per second in these tests
 
+    // Browsers present from a separate same-named process (verified: firefox 50 fps from a non-window pid).
+    [Fact] public void Pick_OwnWins() => Assert.Equal(60, FpsMeter.Pick(60, new double?[] { 144 }));
+    [Fact] public void Pick_FallsBackToBusiestSibling() => Assert.Equal(50, FpsMeter.Pick(null, new double?[] { null, 50, 12 }));
+    [Fact] public void Pick_NoneIsNull() => Assert.Null(FpsMeter.Pick(null, new double?[] { null }));
+
     [Fact]
     public void SixtyPresentsOverOneSecond_Is60()
     {
