@@ -10,6 +10,10 @@ public static class Osd
     // Must be called on the UI thread.
     public static void Show(string title, string? subtitle) => (_form ??= new OsdForm()).Display(title, subtitle);
 
+    /// <summary>Seconds already "elapsed" when a new label arrives: a press while the card is still on screen
+    /// (even mid-fade) jumps straight to full opacity, so rapid presses never replay the entry.</summary>
+    public static double StartAt(bool visible) => visible ? In : 0;
+
     const double Full = 0.9, In = 0.18, Out = 0.3, Hold = 1.3, RiseDp = 16, LiftDp = 10;
 
     /// <summary>
@@ -63,23 +67,36 @@ public static class Osd
             _title = title;
             _sub = sub ?? "";
             float s = DeviceDpi / 96f;
-            Size = new Size((int)(420 * s), (int)(_sub.Length > 0 ? 130 * s : 90 * s));
-            using (var path = RoundRect(new Rectangle(Point.Empty, Size), (int)(18 * s)))
+            var size = new Size((int)(420 * s), (int)(_sub.Length > 0 ? 130 * s : 90 * s));
+            if (size != Size || Region is null)
+            {
+                Size = size;
+                using var path = RoundRect(new Rectangle(Point.Empty, Size), (int)(18 * s));
                 Region = new Region(path);
+            }
             var wa = Screen.PrimaryScreen!.WorkingArea;
             _baseY = wa.Bottom - Height - (int)(120 * s);
             Location = new Point(wa.Left + (wa.Width - Width) / 2, _baseY);
-            // Already on screen (rapid presses): swap the text in place and restart the hold, no re-entry flicker.
-            _start = Visible && Opacity > 0.5 ? DateTime.UtcNow.AddSeconds(-In) : DateTime.UtcNow;
+            // Already on screen (rapid presses): swap the text in place at full opacity and restart the hold.
+            _start = DateTime.UtcNow.AddSeconds(-StartAt(Visible));
             _animate = SystemInformation.UIEffectsEnabled;
             Apply();
-            Invalidate();
             if (!Visible) Show();
+            // After Hide(), Windows can slot a re-shown tool window under other topmost windows (taskbar, HUD),
+            // which is why it sometimes didn't appear: re-assert topmost on every show.
+            SetWindowPos(Handle, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+            Invalidate();
+            Update(); // paint the new label now, not whenever the message queue gets to it
             _timer.Start();
         }
 
         int _baseY;
         bool _animate;
+
+        static readonly IntPtr HWND_TOPMOST = new(-1);
+        const uint SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_NOACTIVATE = 0x10, SWP_SHOWWINDOW = 0x40;
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
 
         void Tick()
         {

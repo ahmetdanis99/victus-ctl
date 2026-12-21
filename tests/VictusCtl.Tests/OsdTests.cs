@@ -29,4 +29,11 @@ public class OsdTests
         Assert.Equal(0.0, Osd.Frame(1.6, animate: false).Dy);
         Assert.True(Osd.Frame(1.8, animate: false).Done);
     }
+
+    // A press while the card is still showing (even fading out) shows the new label at full opacity at once.
+    [Fact] public void RapidPress_JumpsToFull()
+    {
+        Assert.Equal(0.9, Osd.Frame(Osd.StartAt(visible: true), animate: true).Opacity, 3);
+        Assert.Equal(0.0, Osd.StartAt(visible: false));
+    }
 }
