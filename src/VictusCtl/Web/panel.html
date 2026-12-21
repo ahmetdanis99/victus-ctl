@@ -84,13 +84,6 @@ section.content{display:flex;flex-direction:column;min-width:0;min-height:0;padd
 .fan-row.b{margin-top:8px}
 .fan-title{font-size:13px;color:var(--text);white-space:nowrap}
 .fan-title span{color:var(--muted)}
-.tabs{display:flex;gap:4px;margin-left:8px}
-.tab{position:relative;padding:6px 8px;font-size:12.5px;color:var(--muted);border-radius:3px;transition:color .15s,background .15s}
-.tab:hover{color:var(--text);background:var(--hover)}
-.tab[aria-pressed="true"]{color:var(--text)}
-.tab[aria-pressed="true"]::after{content:"";position:absolute;left:8px;right:8px;bottom:1px;height:1.5px;background:var(--orange)}
-.tab .live{display:inline-block;width:4px;height:4px;border-radius:50%;background:var(--text);margin-left:5px;vertical-align:2px;opacity:0}
-.tab.is-active .live{opacity:.8}
 .push{margin-left:auto}
 .fan-sw{width:auto}
 .fan-sw .note{margin-left:2px}
@@ -239,11 +232,6 @@ html[data-compact] .cfoot{display:flex;flex-direction:column;gap:10px;margin-top
 
   <div class="fan-row a">
     <div class="fan-title">Fan eğrisi</div>
-    <div class="tabs" role="group" aria-label="Düzenlenecek eğri">
-      <button class="tab" data-kind="Quiet" aria-pressed="false">Sessiz<i class="live" aria-hidden="true"></i></button>
-      <button class="tab" data-kind="Normal" aria-pressed="false">Normal<i class="live" aria-hidden="true"></i></button>
-      <button class="tab" data-kind="Aggressive" aria-pressed="false">Agresif<i class="live" aria-hidden="true"></i></button>
-    </div>
     <button class="sw fan-sw push" id="swFan" role="switch" aria-checked="false"><span>Fan kontrolü <span class="note">· deneysel</span></span><span class="track" aria-hidden="true"></span></button>
   </div>
 
@@ -433,7 +421,7 @@ function pick(key, actual) {
 
 /* local curve edits: kind -> {pts, t}; kept until the host echoes them or CURVE_GRACE passes */
 const edits = {};
-let sel = null, lastActive = null, drag = null, lastManual = 40, sliding = false;
+let sel = null, drag = null, lastManual = 40, sliding = false;
 
 function stateCurve(kind) {
   const c = S && S.fanCurves && S.fanCurves[kind];
@@ -671,15 +659,9 @@ function render() {
   renderTemp('gpu', S.gpuTemp, S.gpuLoad, S.dgpuOn === false);
   tw.cpuRpm(S.cpuRpm); tw.gpuRpm(S.gpuRpm);
 
-  // curve selection follows the active curve when it changes (mode switch)
+  // the edited curve is always the one the current mode uses
   const active = KINDS.includes(S.activeCurve) ? S.activeCurve : 'Normal';
-  if (active !== lastActive) { sel = active; lastActive = active; }
-  if (!sel) sel = active;
-  document.querySelectorAll('.tab').forEach(b => {
-    b.setAttribute('aria-pressed', String(b.dataset.kind === sel));
-    b.classList.toggle('is-active', b.dataset.kind === active);
-    b.title = b.dataset.kind === active ? 'Şu an kullanılan eğri' : '';
-  });
+  sel = active;
 
   const fanOn = !!pick('fanControl', !!S.fanControl);
   const manual = currentManual();
@@ -736,11 +718,6 @@ document.querySelectorAll('.mode').forEach(b => b.addEventListener('click', () =
   const m = b.dataset.mode;
   want('mode', m); renderMode(m);
   send({ type: 'mode', mode: m });
-}));
-document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
-  if (drag) return;
-  sel = b.dataset.kind;
-  render();
 }));
 function toggle(id, key, type) {
   $(id).addEventListener('click', () => {
