@@ -30,6 +30,7 @@ public static class Bridge
             {
                 case "ready":
                 case "hide":
+                case "openWindow":
                     return new PanelCommand(type);
                 case "mode":
                     if (!root.TryGetProperty("mode", out var m) || m.ValueKind != JsonValueKind.String) return null;

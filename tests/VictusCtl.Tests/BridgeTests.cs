@@ -9,6 +9,9 @@ namespace VictusCtl.Tests;
 public class BridgeTests
 {
     [Fact]
+    public void Parse_OpenWindow() => Assert.Equal("openWindow", Bridge.Parse("{\"type\":\"openWindow\"}")!.Type);
+
+    [Fact]
     public void Parse_Mode_Valid()
     {
         var c = Bridge.Parse("{\"type\":\"mode\",\"mode\":\"Eco\"}");

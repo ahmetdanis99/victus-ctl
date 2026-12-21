@@ -20,7 +20,8 @@ public sealed class TrayApp : ApplicationContext
     readonly Control _ui = new(); // marshals WMI/timer callbacks onto the UI thread
     readonly System.Windows.Forms.Timer _timer = new() { Interval = 2000 };
     readonly Icon _icon = AppIcon.Create();
-    MainWindow? _panel; // created on first open, then kept alive (X only hides it)
+    MainWindow? _panel; // app window: created on first open, then kept alive (X only hides it)
+    MainWindow? _popup; // small tray popup (compact layout)
 
     public TrayApp(bool startHidden = false)
     {
@@ -37,7 +38,9 @@ public sealed class TrayApp : ApplicationContext
         menu.Items.Add("Aç", null, (_, _) => OpenPanel());
         menu.Items.Add("Çıkış", null, (_, _) => ExitThread());
         _tray = new NotifyIcon { Icon = _icon, Text = "victus-ctl", Visible = true, ContextMenuStrip = menu };
-        _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) OpenPanel(); };
+        // Left click: small popup. Double click or "Aç": the app window.
+        _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) TogglePopup(); };
+        _tray.MouseDoubleClick += (_, e) => { if (e.Button == MouseButtons.Left) OpenPanel(); };
 
         _key.Pressed += mods => _ui.BeginInvoke(() => Request(KeyMap.Next(_modes.Current, mods)));
         _key.Start();
@@ -46,7 +49,7 @@ public sealed class TrayApp : ApplicationContext
         _timer.Tick += (_, _) =>
         {
             if (_cfg.FanControl) _fans.Tick();
-            if (_panel is { Visible: true }) Push();
+            if (_panel is { Visible: true } || _popup is { Visible: true }) Push();
             if (ticks++ % 5 == 0) Task.Run(() => HubBlocker.Run(_cfg.BlockHub)); // every 10 s, off the UI thread
         };
         _timer.Start();
@@ -56,23 +59,35 @@ public sealed class TrayApp : ApplicationContext
         if (!startHidden) OpenPanel();
     }
 
+    MainWindow Host(bool compact)
+    {
+        var w = new MainWindow(_icon, compact);
+        w.Command += OnCommand;
+        w.Failed += msg =>
+        {
+            Balloon($"Panel açılamadı (Microsoft Edge WebView2 Runtime gerekli): {msg}");
+            if (compact) _popup = null; else _panel = null; // next click retries
+            w.Hide();
+            w.Dispose();
+        };
+        return w;
+    }
+
     void OpenPanel()
     {
-        if (_panel == null)
-        {
-            _panel = new MainWindow(_icon);
-            _panel.Command += OnCommand;
-            _panel.Failed += msg =>
-            {
-                Balloon($"Panel açılamadı (Microsoft Edge WebView2 Runtime gerekli): {msg}");
-                var p = _panel;
-                _panel = null; // next click retries
-                p?.Hide();
-                p?.Dispose();
-            };
-        }
+        _popup?.Hide();
+        _panel ??= Host(compact: false);
         Push();
         _panel.ShowAndFocus();
+    }
+
+    void TogglePopup()
+    {
+        _popup ??= Host(compact: true);
+        // The click that steals focus already hid the popup (Deactivate); treat it as "close", not "reopen".
+        if (_popup.Visible || DateTime.UtcNow - _popup.HiddenAt < TimeSpan.FromMilliseconds(300)) { _popup.Hide(); return; }
+        Push();
+        _popup.ShowAndFocus();
     }
 
     void OnCommand(PanelCommand c)
@@ -84,7 +99,8 @@ public sealed class TrayApp : ApplicationContext
             case "fanControl" when c.On is bool on: OnFanControl(on); break;
             case "autostart" when c.On is bool on: OnAutostart(on); break;
             case "blockHub" when c.On is bool on: _cfg.BlockHub = on; _cfg.Save(Config.DefaultPath); break;
-            case "hide": _panel?.Hide(); break;
+            case "hide": _popup?.Hide(); break; // only the compact popup sends hide (Esc)
+            case "openWindow": OpenPanel(); return;
             case "curve" when c.Kind is CurveKind k && c.Points is { } pts:
                 _cfg.Curves[k] = pts.Select(p => new[] { p[0], p[1] }).ToList(); // Bridge already validated
                 _cfg.Save(Config.DefaultPath);
@@ -171,7 +187,7 @@ public sealed class TrayApp : ApplicationContext
 
     void Push()
     {
-        if (_panel == null) return;
+        if (_panel == null && _popup == null) return;
         SensorReading r;
         (int Cpu, int Gpu) rpm = (0, 0);
         // Reuse the fan loop's reading: a second read doubles WMI + nvidia-smi on the UI thread and skews CPU load.
@@ -184,7 +200,9 @@ public sealed class TrayApp : ApplicationContext
             _cfg.Curves[curve],
             r.CpuTemp is not (> 0 and < 120) ? null : _cfg.FanControl ? _fans.LastEffectiveTemp : _cfg.CurveFor(curve).EffectiveTemp(r),
             _cfg.StartWithWindows, _cfg.BlockHub, _cfg.Curves, curve);
-        try { _panel.Push(Bridge.ToStateJson(snap)); } catch { }
+        var json = Bridge.ToStateJson(snap);
+        try { _panel?.Push(json); } catch { }
+        try { _popup?.Push(json); } catch { }
     }
 
     void Balloon(string msg) => _tray.ShowBalloonTip(4000, "victus-ctl", msg, ToolTipIcon.Warning);
@@ -203,6 +221,7 @@ public sealed class TrayApp : ApplicationContext
         ReleaseFans();
         _panel?.AllowClose();
         _panel?.Dispose();
+        _popup?.Dispose();
         _tray.Visible = false;
         _tray.Dispose();
         base.ExitThreadCore();

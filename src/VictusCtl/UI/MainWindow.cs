@@ -4,27 +4,47 @@ using Microsoft.Web.WebView2.WinForms;
 
 namespace VictusCtl.UI;
 
-/// <summary>Normal app window hosting Web/panel.html in WebView2. Closing hides it; the app keeps running for the OMEN key.</summary>
+/// <summary>
+/// Hosts Web/panel.html in WebView2. Normal: app window, closing hides it (the app keeps running for the OMEN key).
+/// Compact: small borderless tray popup near the clock that hides when it loses focus.
+/// </summary>
 public sealed class MainWindow : Form
 {
     static readonly Color Navy = Color.FromArgb(12, 20, 40); // #0c1428, page background
     readonly WebView2 _web = new() { Dock = DockStyle.Fill, DefaultBackgroundColor = Navy };
+    readonly bool _compact;
     bool _ready, _exiting;
     string? _pending;
+
+    /// <summary>When the popup last hid itself; a tray click right after that is the same click, so don't reopen.</summary>
+    public DateTime HiddenAt { get; private set; }
 
     public event Action<PanelCommand>? Command;
     /// <summary>WebView2 could not start (runtime missing, profile locked). The window is unusable; dispose it.</summary>
     public event Action<string>? Failed;
 
-    public MainWindow(Icon icon)
+    public MainWindow(Icon icon, bool compact = false)
     {
+        _compact = compact;
         Text = "victus-ctl";
         Icon = icon;
         BackColor = Navy;
         AutoScaleMode = AutoScaleMode.Dpi;
-        StartPosition = FormStartPosition.CenterScreen;
-        ClientSize = new Size(LogicalToDeviceUnits(1000), LogicalToDeviceUnits(650));
-        MinimumSize = SizeFromClientSize(new Size(LogicalToDeviceUnits(900), LogicalToDeviceUnits(600)));
+        if (compact)
+        {
+            FormBorderStyle = FormBorderStyle.None;
+            ShowInTaskbar = false;
+            TopMost = true;
+            StartPosition = FormStartPosition.Manual;
+            ClientSize = new Size(LogicalToDeviceUnits(360), LogicalToDeviceUnits(480));
+            Deactivate += (_, _) => { Hide(); HiddenAt = DateTime.UtcNow; };
+        }
+        else
+        {
+            StartPosition = FormStartPosition.CenterScreen;
+            ClientSize = new Size(LogicalToDeviceUnits(1000), LogicalToDeviceUnits(650));
+            MinimumSize = SizeFromClientSize(new Size(LogicalToDeviceUnits(900), LogicalToDeviceUnits(600)));
+        }
         Controls.Add(_web);
         FormClosing += (_, e) =>
         {
@@ -81,7 +101,9 @@ public sealed class MainWindow : Form
             _ready = true;
             if (_pending != null) { core.PostWebMessageAsJson(_pending); _pending = null; }
         };
-        core.NavigateToString(LoadPage());
+        var page = LoadPage();
+        if (_compact) page = page.Replace("<html", "<html data-compact", StringComparison.Ordinal);
+        core.NavigateToString(page);
     }
 
     static string LoadPage()
@@ -101,6 +123,11 @@ public sealed class MainWindow : Form
 
     public void ShowAndFocus()
     {
+        if (_compact)
+        {
+            var wa = Screen.PrimaryScreen!.WorkingArea;
+            Location = new Point(wa.Right - Width - 8, wa.Bottom - Height - 8);
+        }
         Show();
         if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
         Activate();
