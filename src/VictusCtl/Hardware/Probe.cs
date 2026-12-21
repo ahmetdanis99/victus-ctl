@@ -52,6 +52,7 @@ public static class Probe
         Console.CancelKeyPress += (_, _) => { try { Q(BiosCodes.MaxFanSet, new byte[] { 1 }, 0); } catch { } };
         if (args.Length > 1 && args[1] == "key") { Key(); return 0; }
         if (args.Length > 1 && args[1] == "status") { Status(); return 0; }
+        if (args.Length > 1 && args[1] == "fps") { FpsDiag(); return 0; }
 
         Console.WriteLine("== read-only ==");
         Try("fan count", () => Q(BiosCodes.FanCount, Array.Empty<byte>(), 4));
@@ -139,6 +140,39 @@ public static class Probe
             Try("  level", () => Q(BiosCodes.FanLevelGet, Array.Empty<byte>(), 128));
             Try("  speed", () => Q(BiosCodes.FanSpeedGet, Array.Empty<byte>(), 128));
             Thread.Sleep(1000);
+        }
+        Console.WriteLine("done. Press Enter."); Console.ReadLine();
+    }
+
+    /// <summary>Read-only ETW check: counts present events for 10 s via both TraceEvent routes and lists the top processes.</summary>
+    private static void FpsDiag()
+    {
+        Console.WriteLine("== fps: 10 s, oyunu pencereli/kenarlıksız açık tut ==");
+        int dyn = 0, all = 0, any = 0;
+        var perPid = new System.Collections.Concurrent.ConcurrentDictionary<int, int>();
+        try
+        {
+            using var s = new Microsoft.Diagnostics.Tracing.Session.TraceEventSession("victus-ctl-fps-diag");
+            s.EnableProvider(FpsMeter.Dxgi);
+            s.EnableProvider(FpsMeter.D3D9);
+            s.Source.Dynamic.All += d => { if (FpsMeter.IsPresent(d.ProviderGuid, (int)d.ID)) Interlocked.Increment(ref dyn); };
+            s.Source.AllEvents += d =>
+            {
+                Interlocked.Increment(ref any);
+                if (!FpsMeter.IsPresent(d.ProviderGuid, (int)d.ID)) return;
+                Interlocked.Increment(ref all);
+                perPid.AddOrUpdate(d.ProcessID, 1, (_, n) => n + 1);
+            };
+            var t = new Thread(() => { try { s.Source.Process(); } catch (Exception e) { Console.WriteLine($"process: {e.Message}"); } }) { IsBackground = true };
+            t.Start();
+            Thread.Sleep(10000);
+        }
+        catch (Exception e) { Console.WriteLine($"session: {e.GetType().Name} {e.Message}"); }
+        Console.WriteLine($"any events={any}  present via Dynamic.All={dyn}  present via AllEvents={all}");
+        foreach (var (pid, n) in perPid.OrderByDescending(p => p.Value).Take(5))
+        {
+            string name; try { name = System.Diagnostics.Process.GetProcessById(pid).ProcessName; } catch { name = "?"; }
+            Console.WriteLine($"  pid {pid} {name}: {n / 10.0:0} fps");
         }
         Console.WriteLine("done. Press Enter."); Console.ReadLine();
     }
