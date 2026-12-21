@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>victus-ctl</title>
+<style>
+:root{
+  --bg:#0d0d10; --s1:#16161b; --s2:#1d1d23; --s3:#2a2a32;
+  --line:rgba(255,255,255,.07); --line-2:rgba(255,255,255,.12);
+  --text:#ececf1; --muted:#7c7c86; --muted-s:#93939d;
+  --accent:#d4ff3a; --on-accent:#0d0d10; --warn:#ff8a3d; --hot:#ff4d4d;
+  --ease:cubic-bezier(.2,.8,.2,1);
+  --font:"Segoe UI Variable","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--bg)}
+body{
+  font:13px/1.35 var(--font);color:var(--text);
+  -webkit-font-smoothing:antialiased;user-select:none;cursor:default;
+  display:flex;flex-direction:column;gap:12px;padding:12px 16px;
+  font-variant-numeric:tabular-nums;
+  background:
+    radial-gradient(260px 180px at 100% -10%, rgba(212,255,58,var(--glow,.07)), transparent 70%),
+    var(--bg);
+  transition:--glow .6s;
+}
+body[data-mode="Eco"]{--glow:.04} body[data-mode="Quiet"]{--glow:.03}
+body[data-mode="Default"]{--glow:.06} body[data-mode="Performance"]{--glow:.11}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+:focus{outline:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+svg{display:block;flex:none}
+.label{font-size:10.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--muted-s)}
+
+/* ---------- header ---------- */
+header{flex:none}
+.top{display:flex;align-items:center;gap:8px;height:24px}
+.brand{font-size:11px;font-weight:700;letter-spacing:.26em;color:var(--muted)}
+.brand b{color:var(--accent);font-weight:700}
+.chip-demo{font-size:9.5px;font-weight:700;letter-spacing:.14em;color:var(--on-accent);background:var(--accent);border-radius:4px;padding:1px 5px}
+.close{margin-left:auto;width:24px;height:24px;border-radius:8px;display:grid;place-items:center;color:var(--muted);transition:background .15s,color .15s}
+.close:hover{background:var(--s2);color:var(--text)}
+.close:active{transform:scale(.94)}
+h1{font-size:36px;line-height:40px;font-weight:650;letter-spacing:-.035em;margin:4px 0 2px;white-space:nowrap}
+.hint{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px;flex-wrap:nowrap;white-space:nowrap}
+kbd{font:600 10px/1 var(--font);letter-spacing:.04em;color:var(--text);border:1px solid var(--line-2);border-bottom-width:2px;border-radius:4px;padding:2px 5px}
+.dot{color:#45454d}
+
+/* ---------- mode switcher ---------- */
+.modes{flex:none;position:relative;display:grid;grid-template-columns:repeat(4,1fr);height:56px;padding:4px;background:var(--s1);border:1px solid var(--line);border-radius:18px}
+.modes .ind{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/4);border-radius:14px;background:var(--accent);
+  box-shadow:0 6px 18px -6px rgba(212,255,58,.45);transform:translateX(calc(var(--i,2)*100%));transition:transform 220ms var(--ease)}
+.modes:not([style]) .ind{opacity:0}
+.mode{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:14px;
+  color:var(--muted-s);font-size:11px;font-weight:600;letter-spacing:.01em;transition:color .2s,background .15s}
+.mode:hover{color:var(--text);background:rgba(255,255,255,.035)}
+.mode[aria-pressed="true"]{color:var(--on-accent);background:none}
+.mode:active{transform:scale(.96)}
+.mode:focus-visible{outline-offset:2px}
+
+/* ---------- temps ---------- */
+.temps{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:14px}
+.temp{padding:10px 12px}
+.temp .row{display:flex;justify-content:space-between;align-items:baseline}
+.temp .load{font-size:11px;color:var(--muted-s)}
+.temp .val{margin-top:2px;display:flex;align-items:baseline;gap:3px;height:28px}
+.temp .num{font-size:24px;font-weight:600;letter-spacing:-.02em;line-height:28px;transition:color .3s}
+.temp .unit{font-size:12px;color:var(--muted-s)}
+.temp.off .num{font-size:15px;color:var(--muted-s);font-weight:500;letter-spacing:0}
+.temp.off .unit,.temp.na .unit{display:none}
+.temp.na .num{color:var(--muted-s)}
+.bar{margin-top:6px;height:4px;border-radius:2px;background:rgba(255,255,255,.06);overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:2px;background:var(--accent);transition:width 400ms var(--ease),background-color .3s}
+.warn .num{color:var(--warn)} .warn .bar i{background:var(--warn)}
+.hot .num{color:var(--hot)} .hot .bar i{background:var(--hot)}
+
+/* ---------- fan ---------- */
+.fan{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;padding:12px;transition:border-color .3s}
+.fan.safety{border-color:rgba(255,77,77,.45)}
+.fan-head{display:flex;align-items:center;gap:8px;height:20px;flex:none}
+.fan-head svg{color:var(--muted-s);transition:color .3s}
+.fan.on .fan-head svg{color:var(--accent)}
+.status{margin-left:auto;font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--muted-s);border:1px solid var(--line-2);border-radius:999px;padding:1px 8px;line-height:16px}
+.fan.on .status{color:var(--accent);border-color:rgba(212,255,58,.35)}
+.fan.safety .status{color:#fff;background:var(--hot);border-color:var(--hot)}
+
+.fan{position:relative;overflow:hidden}
+.ghost{position:absolute;right:-18px;top:50%;margin-top:-64px;color:rgba(255,255,255,.035);animation:spin 24s linear infinite;pointer-events:none}
+.fan-off>*:not(.ghost){position:relative}
+.fan-off{flex:1;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:8px 0}
+.fan-off h2{font-size:16px;font-weight:600;letter-spacing:-.01em}
+.fan-off p{font-size:12px;color:var(--muted-s)}
+.rpm-line{display:flex;gap:16px;margin-top:8px;font-size:12px;color:var(--muted-s)}
+.rpm-line b{color:var(--text);font-weight:600;font-size:13px}
+.fan-on{flex:1;min-height:0;display:none;flex-direction:column;gap:10px;padding-top:10px}
+.fan.on .fan-on{display:flex} .fan.on .fan-off{display:none}
+
+.alert{display:none;align-items:flex-start;gap:8px;border-radius:10px;padding:6px 10px;font-size:12px}
+.alert.show{display:flex}
+.alert.safe{background:var(--hot);color:#fff}
+.alert.safe strong{font-weight:700;letter-spacing:.06em}
+.alert.err{background:rgba(255,77,77,.1);color:#ff8f8f;border:1px solid rgba(255,77,77,.25)}
+.alert small{display:block;font-size:11px;opacity:.9;font-weight:400;letter-spacing:0}
+.alert svg{margin-top:1px}
+
+.ctl{display:grid;grid-template-columns:124px 1fr;gap:12px;align-items:center;height:32px;flex:none}
+.seg{position:relative;display:grid;grid-template-columns:1fr 1fr;height:32px;padding:3px;background:var(--s2);border:1px solid var(--line);border-radius:10px}
+.seg .ind{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/2);border-radius:7px;background:var(--s3);box-shadow:inset 0 0 0 1px var(--line-2);
+  transform:translateX(calc(var(--i,0)*100%));transition:transform 200ms var(--ease)}
+.seg button{position:relative;z-index:1;font-size:12px;font-weight:600;color:var(--muted-s);border-radius:7px;transition:color .2s}
+.seg button:hover{color:var(--text)}
+.seg button[aria-pressed="true"]{color:var(--accent)}
+.seg button:focus-visible{outline-offset:-1px}
+.manual-box{display:flex;align-items:center;gap:10px;min-width:0}
+.pct{font-size:14px;font-weight:600;width:40px;text-align:right;flex:none}
+.auto-note{font-size:12px;color:var(--muted-s);white-space:nowrap}
+.auto-note b{color:var(--text);font-weight:600}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:20px;background:transparent;cursor:pointer;--p:50%}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--accent) var(--p),rgba(255,255,255,.1) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:50%;background:var(--accent);border:3px solid var(--bg);box-shadow:0 0 0 1px rgba(212,255,58,.6);transition:transform .15s}
+input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.12)}
+input[type=range]:active::-webkit-slider-thumb{transform:scale(1.2)}
+input[type=range]:focus-visible{outline:none}
+input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 2px var(--accent)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:rgba(255,255,255,.1)}
+input[type=range]::-moz-range-progress{height:4px;border-radius:2px;background:var(--accent)}
+input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--accent);border:3px solid var(--bg)}
+
+.viz{display:grid;grid-template-columns:76px 1fr;gap:12px;flex:none;height:80px}
+.rpms{display:flex;flex-direction:column;justify-content:space-between;padding:2px 0}
+.rpm .k{display:flex;align-items:center;gap:5px}
+.rpm .k svg{color:var(--muted-s)}
+.rpm .v{font-size:15px;font-weight:600;letter-spacing:-.01em;margin-top:1px}
+.rpm .v small{font-size:10px;font-weight:500;color:var(--muted-s);margin-left:2px}
+.spin{transform-origin:50% 50%;animation:spin var(--dur,0s) linear infinite}
+.spin.idle{animation:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.chart{width:100%;height:80px;border-radius:10px;background:var(--s2);border:1px solid var(--line)}
+.chart .grid{stroke:rgba(255,255,255,.06);stroke-width:1}
+.chart .band-w{fill:rgba(255,138,61,.06)} .chart .band-h{fill:rgba(255,77,77,.08)}
+.chart .curve{fill:none;stroke:var(--accent);stroke-width:1.75;stroke-linejoin:round;stroke-linecap:round;transition:opacity .3s}
+.chart .area{fill:url(#ga);transition:opacity .3s}
+.chart text{font:500 9.5px var(--font);fill:var(--muted-s)}
+.chart .man{stroke:var(--text);stroke-width:1;stroke-dasharray:3 3;opacity:0}
+.chart.manual .curve,.chart.manual .area{opacity:.35}
+.chart.manual .man{opacity:.7}
+.chart .pt{transition:transform 400ms var(--ease)}
+.chart .pt .halo{fill:rgba(212,255,58,.22)} .chart .pt .core{fill:var(--accent);stroke:var(--bg);stroke-width:2}
+.chart.safe .pt .halo{fill:rgba(255,77,77,.3)} .chart.safe .pt .core{fill:var(--hot)}
+.chart .pt.none{opacity:0}
+
+/* ---------- switches ---------- */
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;height:28px;padding:0 2px;border-radius:8px;text-align:left;font-size:12.5px;color:var(--text);transition:background .15s}
+.sw:hover{background:rgba(255,255,255,.035)}
+.sw:active .track{transform:scale(.95)}
+.sw .sub{color:var(--muted);font-size:11px;margin-left:6px}
+.fan .sw .sub{color:var(--muted-s)}
+.track{position:relative;flex:none;width:32px;height:18px;border-radius:9px;background:var(--s3);box-shadow:inset 0 0 0 1px var(--line-2);transition:background .2s,transform .15s}
+.track::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#b9b9c2;transition:transform 180ms var(--ease),background .2s}
+.sw[aria-checked="true"] .track{background:var(--accent);box-shadow:none}
+.sw[aria-checked="true"] .track::after{transform:translateX(14px);background:var(--on-accent)}
+.sw:hover .track::after{background:#dcdce3}
+.sw[aria-checked="true"]:hover .track::after{background:var(--on-accent)}
+.fan-sw{flex:none;margin-top:auto;padding-top:8px;border-top:1px solid var(--line)}
+.fan.on .fan-sw{margin-top:0}
+
+footer{flex:none;display:flex;flex-direction:column;gap:2px;padding-top:8px;border-top:1px solid var(--line)}
+
+/* compact fallback if content would overflow */
+body.compact{gap:8px;padding-top:8px;padding-bottom:8px}
+body.compact h1{font-size:30px;line-height:34px;margin:2px 0 0}
+body.compact .modes{height:48px}
+body.compact .mode{gap:1px}
+body.compact .temp{padding:8px 12px}
+body.compact .fan{padding:10px 12px}
+body.compact .fan-on{gap:8px;padding-top:8px}
+body.compact footer{padding-top:4px;gap:0}
+
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body data-mode="Default">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-fan" viewBox="0 0 24 24"><g fill="currentColor"><path id="blade" d="M11 10.6C9.8 8.3 9.6 5.2 11.6 3.4c1.9-1.7 5-.6 4.6 2.1-.3 2.4-2.3 4.3-5.2 5.1z"/><use href="#blade" transform="rotate(120 12 12)"/><use href="#blade" transform="rotate(240 12 12)"/><circle cx="12" cy="12" r="2"/></g></symbol>
+  </defs>
+</svg>
+
+<header>
+  <div class="top">
+    <span class="brand">VICTUS<b>·</b>CTL</span>
+    <span class="chip-demo" id="demo" hidden>DEMO</span>
+    <button class="close" id="close" tabindex="-1" aria-label="Paneli gizle" title="Gizle (Esc)">
+      <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+  <h1 id="modeName" aria-live="polite">—</h1>
+  <p class="hint"><kbd>OMEN</kbd> ile değiştir <span class="dot">·</span> <kbd>Shift</kbd> Sessiz <span class="dot">·</span> <kbd>Ctrl</kbd> Eko</p>
+</header>
+
+<nav class="modes" id="modes" aria-label="Güç modu">
+  <span class="ind" aria-hidden="true"></span>
+  <button class="mode" data-mode="Eco" aria-pressed="false">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19c0-8.5 5-13.5 14.5-14.5C19.5 14 14.5 19 6 19z"/><path d="M5 19l8-8"/></svg>
+    Eko</button>
+  <button class="mode" data-mode="Quiet" aria-pressed="false">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.6A8 8 0 1 1 9.4 4.5a6.4 6.4 0 0 0 10.1 10.1z"/></svg>
+    Sessiz</button>
+  <button class="mode" data-mode="Default" aria-pressed="false">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l3.6-4.4"/><circle cx="12" cy="17" r="1.2" fill="currentColor"/></svg>
+    Varsayılan</button>
+  <button class="mode" data-mode="Performance" aria-pressed="false">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 3L5.5 13.5h6L10.5 21l8-10.5h-6z"/></svg>
+    Performans</button>
+</nav>
+
+<section class="temps" aria-label="Sıcaklıklar">
+  <div class="card temp" id="cpu">
+    <div class="row"><span class="label">CPU</span><span class="load" id="cpuLoad"></span></div>
+    <div class="val"><span class="num" id="cpuNum">—</span><span class="unit">°C</span></div>
+    <div class="bar"><i id="cpuBar"></i></div>
+  </div>
+  <div class="card temp" id="gpu">
+    <div class="row"><span class="label">GPU</span><span class="load" id="gpuLoad"></span></div>
+    <div class="val"><span class="num" id="gpuNum">—</span><span class="unit">°C</span></div>
+    <div class="bar"><i id="gpuBar"></i></div>
+  </div>
+</section>
+
+<section class="card fan" id="fan" aria-label="Fan">
+  <div class="fan-head">
+    <svg width="16" height="16" aria-hidden="true"><use href="#i-fan"/></svg>
+    <span class="label">Fan</span>
+    <span class="status" id="fanStatus">BIOS</span>
+  </div>
+
+  <div class="fan-off">
+    <svg class="ghost" width="112" height="112" aria-hidden="true"><use href="#i-fan"/></svg>
+    <h2>Fanlar BIOS kontrolünde</h2>
+    <p>Donanım kendi fan eğrisini uyguluyor.</p>
+    <div class="rpm-line"><span>CPU <b id="offCpuRpm">—</b> rpm</span><span>GPU <b id="offGpuRpm">—</b> rpm</span></div>
+  </div>
+
+  <div class="fan-on">
+    <div class="alert" id="alert" role="alert"></div>
+    <div class="ctl">
+      <div class="seg" role="group" aria-label="Fan modu">
+        <span class="ind" aria-hidden="true"></span>
+        <button id="segAuto" aria-pressed="true">Oto</button>
+        <button id="segManual" aria-pressed="false">Manuel</button>
+      </div>
+      <div class="manual-box" id="manualBox" hidden>
+        <input type="range" id="slider" min="20" max="100" step="1" value="60" aria-label="Manuel fan hızı" aria-valuetext="%60">
+        <span class="pct" id="pct">%60</span>
+      </div>
+      <div class="auto-note" id="autoNote">Eğriye göre <b id="autoPct">—</b></div>
+    </div>
+    <div class="viz">
+      <div class="rpms">
+        <div class="rpm"><div class="k"><svg class="spin idle" id="spinCpu" width="12" height="12" aria-hidden="true"><use href="#i-fan"/></svg><span class="label">CPU</span></div><div class="v"><span id="cpuRpm">—</span><small>rpm</small></div></div>
+        <div class="rpm"><div class="k"><svg class="spin idle" id="spinGpu" width="12" height="12" aria-hidden="true"><use href="#i-fan"/></svg><span class="label">GPU</span></div><div class="v"><span id="gpuRpm">—</span><small>rpm</small></div></div>
+      </div>
+      <svg class="chart" id="chart" role="img" aria-label="Fan eğrisi"></svg>
+    </div>
+  </div>
+
+  <button class="sw fan-sw" id="swFan" role="switch" aria-checked="false">
+    <span>Fan kontrolü <span class="sub">(deneysel)</span></span><span class="track" aria-hidden="true"></span>
+  </button>
+</section>
+
+<footer>
+  <button class="sw" id="swAuto" role="switch" aria-checked="false"><span>Windows ile başlat</span><span class="track" aria-hidden="true"></span></button>
+  <button class="sw" id="swHub" role="switch" aria-checked="false"><span>OMEN tuşu Hub'ı açmasın</span><span class="track" aria-hidden="true"></span></button>
+</footer>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const MODES = ['Eco', 'Quiet', 'Default', 'Performance'];
+const NAMES = { Eco: 'Eko', Quiet: 'Sessiz', Default: 'Varsayılan', Performance: 'Performans' };
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const num = v => typeof v === 'number' && isFinite(v);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const GRACE = 1500;
+
+/* ---------------- bridge ---------------- */
+const params = new URLSearchParams(location.search);
+const wv = window.chrome && window.chrome.webview;
+const useMock = !wv || params.has('mock');
+let listener = () => {};
+const bridge = useMock ? makeMock(params.get('mock') || '') : {
+  post: o => wv.postMessage(o),
+  listen: f => wv.addEventListener('message', e => f(e.data))
+};
+if (useMock) $('demo').hidden = false;
+
+function makeMock(kind) {
+  let f = () => {};
+  const curves = {
+    Eco: [[50, 20], [65, 30], [75, 45], [85, 70], [92, 100]],
+    Quiet: [[50, 20], [62, 28], [72, 40], [82, 65], [90, 100]],
+    Default: [[45, 20], [60, 35], [70, 55], [80, 75], [88, 100]],
+    Performance: [[40, 30], [55, 45], [65, 65], [75, 85], [85, 100]]
+  };
+  const nulls = kind === 'nulls';
+  const s = {
+    type: 'state', mode: 'Performance',
+    cpuTemp: nulls ? null : 72.4, gpuTemp: nulls ? null : 61.0,
+    cpuLoad: nulls ? null : 38, gpuLoad: nulls ? null : 12,
+    dgpuOn: !nulls,
+    fanControl: kind === 'fan' || kind === 'safety', fanManualPercent: null,
+    fanSafety: kind === 'safety', fanError: kind === 'safety' ? 'EC yazma hatası (0x05) — fanlar tam devirde' : null,
+    cpuRpm: nulls ? null : 4400, gpuRpm: nulls ? null : 4800,
+    fanCurve: curves.Performance, effectiveTemp: nulls ? null : 72.4,
+    startWithWindows: false, blockHub: true
+  };
+  const interp = (c, t) => {
+    if (t <= c[0][0]) return c[0][1];
+    for (let i = 1; i < c.length; i++) if (t <= c[i][0]) {
+      const [x0, y0] = c[i - 1], [x1, y1] = c[i];
+      return y0 + (y1 - y0) * (t - x0) / (x1 - x0);
+    }
+    return c[c.length - 1][1];
+  };
+  const wander = v => clamp(v + (Math.random() - 0.5) * 14, 55, 92);
+  const tick = () => {
+    if (!nulls) {
+      s.cpuTemp = Math.round(wander(s.cpuTemp) * 10) / 10;
+      s.gpuTemp = s.dgpuOn ? Math.round(wander(s.gpuTemp) * 10) / 10 : null;
+      s.cpuLoad = Math.round(clamp(s.cpuLoad + (Math.random() - .5) * 40, 2, 100));
+      s.gpuLoad = Math.round(clamp(s.gpuLoad + (Math.random() - .5) * 30, 0, 100));
+      s.effectiveTemp = Math.max(s.cpuTemp, s.gpuTemp || 0);
+      const p = s.fanSafety ? 100 : s.fanManualPercent != null ? s.fanManualPercent : interp(s.fanCurve, s.effectiveTemp);
+      s.cpuRpm = Math.round(1800 + p * 42 + Math.random() * 60);
+      s.gpuRpm = Math.round(1900 + p * 44 + Math.random() * 60);
+    }
+    emit();
+  };
+  const emit = () => f(JSON.parse(JSON.stringify(s)));
+  setInterval(tick, 2000);
+  // preview helper: victusMock.set({fanSafety:true}) from the devtools console
+  window.victusMock = { state: s, set: o => { Object.assign(s, o); emit(); } };
+  return {
+    listen: fn => { f = fn; },
+    post: o => {
+      console.log('[mock] post', JSON.stringify(o));
+      switch (o.type) {
+        case 'ready': emit(); break;
+        case 'mode': setTimeout(() => { s.mode = o.mode; s.fanCurve = curves[o.mode]; emit(); }, 250); break;
+        case 'fanControl': s.fanControl = !!o.on; if (!o.on) { s.fanManualPercent = null; s.fanSafety = false; s.fanError = null; } emit(); break;
+        case 'fanManual': s.fanManualPercent = o.percent == null ? null : clamp(Math.round(o.percent), 20, 100); emit(); break;
+        case 'autostart': s.startWithWindows = !!o.on; emit(); break;
+        case 'blockHub': s.blockHub = !!o.on; emit(); break;
+        case 'hide': console.log('[mock] panel would hide'); break;
+      }
+    }
+  };
+}
+const send = o => { try { bridge.post(o); } catch (e) { console.warn('post failed', e); } };
+
+/* ---------------- number tween ---------------- */
+function tweener(el, dec = 0) {
+  let cur = null, raf = 0;
+  return v => {
+    cancelAnimationFrame(raf);
+    if (!num(v)) { cur = null; el.textContent = '—'; return; }
+    if (cur === null || reduce.matches) { cur = v; el.textContent = v.toFixed(dec); return; }
+    const from = cur, t0 = performance.now(), D = 400;
+    const step = now => {
+      const k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3);
+      cur = from + (v - from) * e;
+      el.textContent = cur.toFixed(dec);
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+  };
+}
+const tw = {
+  cpu: tweener($('cpuNum')), gpu: tweener($('gpuNum')),
+  cpuRpm: tweener($('cpuRpm')), gpuRpm: tweener($('gpuRpm')),
+  offCpu: tweener($('offCpuRpm')), offGpu: tweener($('offGpuRpm'))
+};
+
+/* ---------------- optimistic state ---------------- */
+let S = null;
+const pending = {};               // key -> {v, t}
+function want(key, v) { pending[key] = { v, t: performance.now() }; }
+function pick(key, actual) {
+  const p = pending[key];
+  if (!p) return actual;
+  if (p.v === actual || performance.now() - p.t > GRACE) { delete pending[key]; return actual; }
+  return p.v;
+}
+
+/* ---------------- render ---------------- */
+let shownMode = null, lastManual = 60, dragging = false;
+
+function renderMode(m) {
+  if (!MODES.includes(m)) return;
+  const i = MODES.indexOf(m);
+  $('modes').style.setProperty('--i', i);
+  document.querySelectorAll('.mode').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
+  document.body.dataset.mode = m;
+  if (m !== shownMode) {
+    const h = $('modeName');
+    h.textContent = NAMES[m];
+    if (shownMode !== null && !reduce.matches && h.animate)
+      h.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    shownMode = m;
+  }
+}
+
+function renderTemp(id, t, load, off) {
+  const card = $(id), bar = $(id + 'Bar'), loadEl = $(id + 'Load');
+  card.classList.toggle('off', !!off);
+  card.classList.toggle('na', !off && !num(t));
+  card.classList.toggle('warn', !off && num(t) && t >= 80 && t < 90);
+  card.classList.toggle('hot', !off && num(t) && t >= 90);
+  if (off) { tw[id](null); $(id + 'Num').textContent = 'kapalı'; }
+  else tw[id](num(t) ? t : null);
+  bar.style.width = (!off && num(t) ? clamp((t - 30) / 70, 0, 1) * 100 : 0) + '%';
+  loadEl.textContent = !off && num(load) ? '%' + Math.round(load) + ' yük' : '';
+}
+
+function interp(c, t) {
+  if (!c.length) return null;
+  if (t <= c[0][0]) return c[0][1];
+  for (let i = 1; i < c.length; i++) if (t <= c[i][0]) {
+    const [x0, y0] = c[i - 1], [x1, y1] = c[i];
+    return x1 === x0 ? y1 : y0 + (y1 - y0) * (t - x0) / (x1 - x0);
+  }
+  return c[c.length - 1][1];
+}
+function cleanCurve(c) {
+  if (!Array.isArray(c)) return [];
+  return c.filter(p => Array.isArray(p) && num(p[0]) && num(p[1]))
+          .map(p => [clamp(p[0], 30, 100), clamp(p[1], 0, 100)])
+          .sort((a, b) => a[0] - b[0]);
+}
+
+const NS = 'http://www.w3.org/2000/svg';
+let chartBuilt = false, chartKey = '';
+function el(tag, attrs, parent) {
+  const n = document.createElementNS(NS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(n);
+  return n;
+}
+function renderChart(curve, eff, manual, safety) {
+  const svg = $('chart');
+  const W = Math.round(svg.clientWidth) || 200, H = 80;
+  const pl = 6, pr = 6, pt = 8, pb = 16, w = W - pl - pr, h = H - pt - pb;
+  const X = t => pl + (clamp(t, 30, 100) - 30) / 70 * w;
+  const Y = p => pt + (1 - clamp(p, 0, 100) / 100) * h;
+  const key = W + '|' + JSON.stringify(curve);
+  if (!chartBuilt || key !== chartKey) {
+    svg.textContent = '';
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const defs = el('defs', {}, svg);
+    const g = el('linearGradient', { id: 'ga', x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+    el('stop', { offset: 0, 'stop-color': '#d4ff3a', 'stop-opacity': .28 }, g);
+    el('stop', { offset: 1, 'stop-color': '#d4ff3a', 'stop-opacity': 0 }, g);
+    el('rect', { class: 'band-w', x: X(80), y: pt, width: X(90) - X(80), height: h }, svg);
+    el('rect', { class: 'band-h', x: X(90), y: pt, width: X(100) - X(90), height: h }, svg);
+    [50, 70, 90].forEach(t => el('line', { class: 'grid', x1: X(t) + .5, x2: X(t) + .5, y1: pt, y2: pt + h }, svg));
+    [0, 50, 100].forEach(p => el('line', { class: 'grid', x1: pl, x2: pl + w, y1: Math.round(Y(p)) + .5, y2: Math.round(Y(p)) + .5 }, svg));
+    [[30, 'start'], [65, 'middle'], [100, 'end']].forEach(([t, a]) => {
+      const tx = el('text', { x: X(t), y: H - 4, 'text-anchor': a }, svg); tx.textContent = t + '°';
+    });
+    if (curve.length) {
+      const pts = [[30, curve[0][1]], ...curve, [100, curve[curve.length - 1][1]]].map(([t, p]) => `${X(t).toFixed(1)},${Y(p).toFixed(1)}`);
+      el('path', { class: 'area', d: `M${pts.join('L')}L${X(100)},${Y(0)}L${X(30)},${Y(0)}Z` }, svg);
+      el('path', { class: 'curve', d: `M${pts.join('L')}` }, svg);
+    }
+    el('line', { class: 'man', id: 'manLine', x1: pl, x2: pl + w, y1: 0, y2: 0 }, svg);
+    const dot = el('g', { class: 'pt none', id: 'dot' }, svg);
+    el('circle', { class: 'halo', r: 7 }, dot);
+    el('circle', { class: 'core', r: 3.5 }, dot);
+    chartBuilt = true; chartKey = key;
+  }
+  svg.classList.toggle('manual', manual != null);
+  svg.classList.toggle('safe', !!safety);
+  const ml = $('manLine');
+  if (manual != null) { const y = Y(manual); ml.setAttribute('y1', y); ml.setAttribute('y2', y); }
+  const dot = $('dot');
+  const p = safety ? 100 : manual != null ? manual : (curve.length && num(eff) ? interp(curve, eff) : null);
+  if (num(eff) && num(p)) {
+    dot.classList.remove('none');
+    dot.style.transform = `translate(${X(eff).toFixed(1)}px, ${Y(p).toFixed(1)}px)`;
+    svg.setAttribute('aria-label', `Fan eğrisi: ${Math.round(eff)} °C, %${Math.round(p)}`);
+  } else {
+    dot.classList.add('none');
+    svg.setAttribute('aria-label', 'Fan eğrisi');
+  }
+  return p;
+}
+
+function spin(id, rpm) {
+  const s = $(id);
+  if (!num(rpm) || rpm <= 0) { s.classList.add('idle'); return; }
+  s.classList.remove('idle');
+  s.style.setProperty('--dur', clamp(2.6 - rpm / 3000, .45, 2.6).toFixed(2) + 's');
+}
+
+function setSwitch(id, on) { $(id).setAttribute('aria-checked', String(!!on)); }
+
+function setSlider(v) {
+  const sl = $('slider');
+  sl.value = v;
+  paintSlider(v);
+}
+function paintSlider(v) {
+  const sl = $('slider');
+  sl.style.setProperty('--p', ((v - 20) / 80 * 100) + '%');
+  $('pct').textContent = '%' + v;
+  sl.setAttribute('aria-valuetext', '%' + v);
+}
+
+function render() {
+  if (!S) return;
+  renderMode(pick('mode', S.mode));
+
+  renderTemp('cpu', S.cpuTemp, S.cpuLoad, false);
+  renderTemp('gpu', S.gpuTemp, S.gpuLoad, S.dgpuOn === false);
+
+  const fanOn = !!pick('fanControl', !!S.fanControl);
+  const manual = pick('fanManual', num(S.fanManualPercent) ? clamp(Math.round(S.fanManualPercent), 20, 100) : null);
+  const safety = fanOn && !!S.fanSafety;
+  const err = fanOn && typeof S.fanError === 'string' && S.fanError.trim() ? S.fanError.trim() : null;
+  const fan = $('fan');
+  fan.classList.toggle('on', fanOn);
+  fan.classList.toggle('safety', safety);
+  setSwitch('swFan', fanOn);
+
+  tw.offCpu(S.cpuRpm); tw.offGpu(S.gpuRpm);
+  tw.cpuRpm(S.cpuRpm); tw.gpuRpm(S.gpuRpm);
+  spin('spinCpu', fanOn ? S.cpuRpm : null); spin('spinGpu', fanOn ? S.gpuRpm : null);
+
+  // segmented
+  const isMan = manual != null;
+  document.querySelector('.seg').style.setProperty('--i', isMan ? 1 : 0);
+  $('segAuto').setAttribute('aria-pressed', String(!isMan));
+  $('segManual').setAttribute('aria-pressed', String(isMan));
+  $('manualBox').hidden = !isMan;
+  $('autoNote').hidden = isMan;
+  if (isMan) { lastManual = manual; if (!dragging) setSlider(manual); }
+
+  let p = null;
+  if (fanOn) p = renderChart(cleanCurve(S.fanCurve), S.effectiveTemp, manual, safety);
+  $('autoPct').textContent = num(p) && !isMan ? '%' + Math.round(p) : '—';
+
+  // status chip
+  $('fanStatus').textContent = !fanOn ? 'BIOS' : safety ? 'MAX' : isMan ? 'Manuel %' + manual : num(p) ? 'Oto %' + Math.round(p) : 'Oto';
+
+  // alert slot
+  const a = $('alert');
+  a.className = 'alert';
+  a.textContent = '';
+  if (safety) {
+    a.classList.add('show', 'safe');
+    a.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg><div><strong>FAN MAX — güvenlik</strong></div>';
+    if (err) { const sm = document.createElement('small'); sm.textContent = err; a.lastChild.appendChild(sm); }
+  } else if (err) {
+    a.classList.add('show', 'err');
+    a.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5h.01"/></svg><span></span>';
+    a.lastChild.textContent = err;
+  }
+
+  setSwitch('swAuto', pick('startWithWindows', !!S.startWithWindows));
+  setSwitch('swHub', pick('blockHub', !!S.blockHub));
+  fit();
+}
+
+function fit() {
+  const b = document.body;
+  b.classList.remove('compact');
+  const over = n => n.scrollHeight > n.clientHeight + 1;
+  if (b.scrollHeight > window.innerHeight + 1 || over($('fan')) || over(document.querySelector('.fan-on')) || over(document.querySelector('.fan-off')))
+    b.classList.add('compact');
+}
+
+function onMessage(d) {
+  if (typeof d === 'string') { try { d = JSON.parse(d); } catch { return; } }
+  if (!d || typeof d !== 'object' || d.type !== 'state') return;
+  S = d;
+  render();
+}
+
+/* ---------------- interactions ---------------- */
+document.querySelectorAll('.mode').forEach(b => b.addEventListener('click', () => {
+  const m = b.dataset.mode;
+  want('mode', m);
+  renderMode(m);
+  send({ type: 'mode', mode: m });
+}));
+
+function toggle(id, key, type) {
+  $(id).addEventListener('click', () => {
+    const on = $(id).getAttribute('aria-checked') !== 'true';
+    want(key, on);
+    setSwitch(id, on);
+    send({ type, on });
+    render();
+  });
+}
+toggle('swFan', 'fanControl', 'fanControl');
+toggle('swAuto', 'startWithWindows', 'autostart');
+toggle('swHub', 'blockHub', 'blockHub');
+
+$('segAuto').addEventListener('click', () => { want('fanManual', null); send({ type: 'fanManual', percent: null }); render(); });
+$('segManual').addEventListener('click', () => {
+  const v = clamp(lastManual, 20, 100);
+  want('fanManual', v); send({ type: 'fanManual', percent: v }); render();
+});
+const sl = $('slider');
+sl.addEventListener('pointerdown', () => { dragging = true; });
+window.addEventListener('pointerup', () => { dragging = false; });
+sl.addEventListener('input', () => { const v = +sl.value; paintSlider(v); want('fanManual', v); lastManual = v; });
+sl.addEventListener('change', () => {
+  const v = clamp(+sl.value, 20, 100);
+  dragging = false; want('fanManual', v); lastManual = v;
+  send({ type: 'fanManual', percent: v }); render();
+});
+
+$('close').addEventListener('click', () => send({ type: 'hide' }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); send({ type: 'hide' }); } });
+window.addEventListener('resize', () => { chartBuilt = false; render(); });
+
+bridge.listen(onMessage);
+send({ type: 'ready' });
+})();
+</script>
+</body>
+</html>
