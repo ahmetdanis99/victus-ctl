@@ -95,7 +95,7 @@ public class FanControllerTests
         Assert.Equal(new[] { "SetMaxFan(True)" }, hw.Calls);
     }
 
-    // Final review C1: the Quiet curve starts at 0 %; level 0 stopped the fans at 100 °C on real hardware.
+    // Default Quiet starts at 20 %, so a cold reading yields level 10 (level 0 only via an edited curve below 50 °C).
     [Fact] public void Tick_QuietCurveCold_NeverSendsLevelZero()
     {
         var (hw, fc) = Make(CurveKind.Quiet);
@@ -140,5 +140,61 @@ public class FanControllerTests
         hw.Reading = new(50, null, 0, 0);
         fc.Tick();
         Assert.Equal(new[] { "SetFanLevel(10,10)" }, hw.Calls);
+    }
+
+    // Smart floor: 0 % only below 50 °C (hysteresis: back to 0 only below 46 °C), raw temp, not load-boosted.
+    static FanCurve ZeroCurve() => new(new (double, double)[] { (30, 0), (40, 0), (55, 0), (80, 60), (90, 100) }, 0.15);
+    static (FakeHardware hw, FanController fc) MakeZero()
+    {
+        var hw = new FakeHardware();
+        return (hw, new FanController(hw, _ => ZeroCurve()) { Curve = CurveKind.Quiet });
+    }
+
+    [Fact] public void Floor_Below50_AllowsZero()
+    {
+        var (hw, fc) = MakeZero();
+        hw.Reading = new(40, null, 0, 0);
+        fc.Tick();
+        Assert.Equal(new[] { "SetFanLevel(0,0)" }, hw.Calls);
+        Assert.Equal(0, fc.CurrentFloor);
+    }
+
+    [Fact] public void Floor_At50_Is20()
+    {
+        var (hw, fc) = MakeZero();
+        hw.Reading = new(50, null, 0, 0);
+        fc.Tick();
+        Assert.Equal(new[] { "SetFanLevel(10,10)" }, hw.Calls);
+        Assert.Equal(20, fc.CurrentFloor);
+    }
+
+    [Fact] public void Floor_Hysteresis()
+    {
+        var (hw, fc) = MakeZero();
+        hw.Reading = new(50, null, 0, 0); fc.Tick();
+        hw.Calls.Clear();
+        hw.Reading = new(48, null, 0, 0); fc.Tick();
+        Assert.Empty(hw.Calls); // still 20 % → level 10, unchanged
+        Assert.Equal(20, fc.CurrentFloor);
+        hw.Reading = new(45, null, 0, 0); fc.Tick();
+        Assert.Equal(new[] { "SetFanLevel(0,0)" }, hw.Calls);
+    }
+
+    [Fact] public void Manual_Zero_At60_Is20()
+    {
+        var (hw, fc) = Make();
+        fc.ManualPercent = 0;
+        hw.Reading = new(60, null, 0, 0);
+        fc.Tick();
+        Assert.Equal(new[] { "SetFanLevel(10,10)" }, hw.Calls);
+    }
+
+    [Fact] public void Manual_Zero_At40_IsZero()
+    {
+        var (hw, fc) = Make();
+        fc.ManualPercent = 0;
+        hw.Reading = new(40, null, 0, 0);
+        fc.Tick();
+        Assert.Equal(new[] { "SetFanLevel(0,0)" }, hw.Calls);
     }
 }

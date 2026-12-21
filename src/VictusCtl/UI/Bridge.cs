@@ -4,12 +4,15 @@ using VictusCtl.Hardware;
 
 namespace VictusCtl.UI;
 
-public record PanelCommand(string Type, Mode? Mode = null, bool? On = null, int? Percent = null);
+public record PanelCommand(string Type, Mode? Mode = null, bool? On = null, int? Percent = null,
+    CurveKind? Kind = null, double[][]? Points = null);
 
 public record PanelSnapshot(
     Mode Mode, SensorReading Reading, bool DgpuOn, bool FanControl, int? FanManualPercent,
     bool FanSafety, string? FanError, (int Cpu, int Gpu) Rpm, IReadOnlyList<double[]> FanCurve,
-    double? EffectiveTemp, bool StartWithWindows, bool BlockHub);
+    double? EffectiveTemp, bool StartWithWindows, bool BlockHub,
+    IReadOnlyDictionary<CurveKind, List<double[]>>? FanCurves = null, CurveKind ActiveCurve = CurveKind.Normal,
+    double FanFloorStopBelow = 50, double FanFloor = 20);
 
 public static class Bridge
 {
@@ -44,7 +47,30 @@ public static class Bridge
                     if (!root.TryGetProperty("percent", out var p)) return null;
                     if (p.ValueKind == JsonValueKind.Null) return new PanelCommand(type);
                     if (p.ValueKind != JsonValueKind.Number || !p.TryGetDouble(out var d)) return null;
-                    return new PanelCommand(type, Percent: (int)Math.Clamp(Math.Round(d), 20, 100));
+                    return new PanelCommand(type, Percent: (int)Math.Clamp(Math.Round(d), 0, 100));
+                case "curve":
+                case "curveReset":
+                    if (!root.TryGetProperty("kind", out var kp) || kp.ValueKind != JsonValueKind.String) return null;
+                    CurveKind? kind = null;
+                    foreach (var v in Enum.GetValues<CurveKind>())
+                        if (v.ToString() == kp.GetString()) kind = v;
+                    if (kind is null) return null;
+                    if (type == "curveReset") return new PanelCommand(type, Kind: kind);
+                    if (!root.TryGetProperty("points", out var pp) || pp.ValueKind != JsonValueKind.Array) return null;
+                    var pts = new List<double[]>();
+                    foreach (var row in pp.EnumerateArray())
+                    {
+                        if (row.ValueKind != JsonValueKind.Array || row.GetArrayLength() != 2) return null;
+                        var pair = new double[2];
+                        var i = 0;
+                        foreach (var n in row.EnumerateArray())
+                        {
+                            if (n.ValueKind != JsonValueKind.Number || !n.TryGetDouble(out pair[i])) return null;
+                            i++;
+                        }
+                        pts.Add(pair);
+                    }
+                    return Config.IsValidCurve(pts) ? new PanelCommand(type, Kind: kind, Points: pts.ToArray()) : null;
                 default:
                     return null;
             }
@@ -73,6 +99,10 @@ public static class Bridge
         cpuRpm = s.Rpm.Cpu,
         gpuRpm = s.Rpm.Gpu,
         fanCurve = s.FanCurve.Where(p => p != null && p.All(double.IsFinite)).ToList(),
+        fanCurves = (s.FanCurves ?? new Dictionary<CurveKind, List<double[]>> { [s.ActiveCurve] = s.FanCurve.ToList() })
+            .ToDictionary(kv => kv.Key.ToString(), kv => kv.Value.Where(p => p != null && p.All(double.IsFinite)).ToList()),
+        activeCurve = s.ActiveCurve.ToString(),
+        fanFloor = new { stopBelow = s.FanFloorStopBelow, floor = s.FanFloor },
         effectiveTemp = Temp(s.EffectiveTemp),
         startWithWindows = s.StartWithWindows,
         blockHub = s.BlockHub,

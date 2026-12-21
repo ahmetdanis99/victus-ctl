@@ -24,10 +24,31 @@ public class Config
     public double LoadWeight { get; set; } = 0.15;
     public Dictionary<CurveKind, List<double[]>> Curves { get; set; } = new()
     {
-        [CurveKind.Quiet] = new() { new[] { 50.0, 20 }, new[] { 60.0, 25 }, new[] { 70.0, 40 }, new[] { 80.0, 60 }, new[] { 90.0, 100 } },
-        [CurveKind.Normal] = new() { new[] { 45.0, 20 }, new[] { 60.0, 35 }, new[] { 70.0, 55 }, new[] { 80.0, 75 }, new[] { 88.0, 100 } },
-        [CurveKind.Aggressive] = new() { new[] { 40.0, 30 }, new[] { 55.0, 50 }, new[] { 65.0, 70 }, new[] { 75.0, 90 }, new[] { 82.0, 100 } },
+        [CurveKind.Quiet] = DefaultCurve(CurveKind.Quiet),
+        [CurveKind.Normal] = DefaultCurve(CurveKind.Normal),
+        [CurveKind.Aggressive] = DefaultCurve(CurveKind.Aggressive),
     };
+
+    public static List<double[]> DefaultCurve(CurveKind k) => k switch
+    {
+        CurveKind.Quiet => new() { new[] { 50.0, 20 }, new[] { 60.0, 25 }, new[] { 70.0, 40 }, new[] { 80.0, 60 }, new[] { 90.0, 100 } },
+        CurveKind.Normal => new() { new[] { 45.0, 20 }, new[] { 60.0, 35 }, new[] { 70.0, 55 }, new[] { 80.0, 75 }, new[] { 88.0, 100 } },
+        _ => new() { new[] { 40.0, 30 }, new[] { 55.0, 50 }, new[] { 65.0, 70 }, new[] { 75.0, 90 }, new[] { 82.0, 100 } },
+    };
+
+    /// <summary>Exactly 5 finite points; temps strictly increasing in [30,100]; percents in [0,100], non-decreasing.</summary>
+    public static bool IsValidCurve(IReadOnlyList<double[]>? pts)
+    {
+        if (pts is not { Count: 5 }) return false;
+        for (var i = 0; i < 5; i++)
+        {
+            var p = pts[i];
+            if (p is not { Length: 2 } || !double.IsFinite(p[0]) || !double.IsFinite(p[1])) return false;
+            if (p[0] < 30 || p[0] > 100 || p[1] < 0 || p[1] > 100) return false;
+            if (i > 0 && (p[0] <= pts[i - 1][0] || p[1] < pts[i - 1][1])) return false;
+        }
+        return true;
+    }
 
     public static Config Load(string path)
     {
@@ -47,7 +68,10 @@ public class Config
         foreach (var k in Enum.GetValues<CurveKind>())
             if (!cfg.Curves.ContainsKey(k)) cfg.Curves[k] = new Config().Curves[k];
         foreach (var k in cfg.Curves.Keys.ToList())
-            cfg.Curves[k] = cfg.Curves[k].OrderBy(p => p[0]).ToList();
+        {
+            var sorted = (cfg.Curves[k] ?? new()).Where(p => p is { Length: 2 }).OrderBy(p => p[0]).ToList();
+            cfg.Curves[k] = IsValidCurve(sorted) ? sorted : DefaultCurve(k);
+        }
         return cfg;
     }
 

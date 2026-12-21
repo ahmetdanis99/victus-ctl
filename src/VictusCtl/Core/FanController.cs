@@ -29,6 +29,7 @@ public class FanController(IHardware hw, Func<CurveKind, FanCurve> curves)
         LastEffectiveTemp = null;
         Failed = false;
         clearMax = true;
+        CurrentFloor = MinPercent;
     }
 
     public void Tick()
@@ -43,8 +44,10 @@ public class FanController(IHardware hw, Func<CurveKind, FanCurve> curves)
         }
     }
 
-    // Floor for every level we send, curve or manual: level 0 stopped the fans at 100 °C (2026-12-21).
-    const double MinPercent = 20;
+    // Level 0 stopped the fans at 100 °C (2026-12-21), so it is allowed only below StopBelow (with hysteresis).
+    const double MinPercent = 20, StopBelow = 50, StopOff = 46;
+    /// <summary>0 or 20; starts at 20 (conservative) until a reading below 46 °C.</summary>
+    public double CurrentFloor { get; private set; } = MinPercent;
     static bool Plausible(double? t) => t is > 0 and < 120; // BIOS returned 0 °C on real hardware
 
     void TickCore()
@@ -76,8 +79,12 @@ public class FanController(IHardware hw, Func<CurveKind, FanCurve> curves)
 
         var eff = curves(Curve).EffectiveTemp(r);
         LastEffectiveTemp = eff;
-        var percent = Math.Max(ManualPercent ?? curves(Curve).PercentFor(eff), MinPercent);
-        var level = Math.Max(1, (int)Math.Round(percent / 100 * hw.MaxFanLevel, MidpointRounding.AwayFromZero));
+        // Smart floor on the raw (not load-boosted) temp: 20 % from 50 °C, back to 0 % only below 46 °C.
+        if (raw >= StopBelow) CurrentFloor = MinPercent;
+        else if (raw < StopOff) CurrentFloor = 0;
+        var percent = Math.Max(ManualPercent ?? curves(Curve).PercentFor(eff), CurrentFloor);
+        var level = percent <= 0 ? 0
+            : Math.Max(1, (int)Math.Round(percent / 100 * hw.MaxFanLevel, MidpointRounding.AwayFromZero));
 
         if (ManualPercent is null && lastLevel is int last && level < last && eff > raiseTemp - Hysteresis)
             level = last;
