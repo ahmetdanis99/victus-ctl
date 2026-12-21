@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Management;
 using VictusCtl.Core;
 
 namespace VictusCtl.Hardware;
@@ -8,13 +9,20 @@ internal class Sensors
     private const string NvidiaSmi = @"C:\Windows\System32\nvidia-smi.exe";
     private readonly PerformanceCounter _cpu = new("Processor Information", "% Processor Utility", "_Total");
 
+    // BIOS temperature query returns 0 on this laptop; the ACPI thermal zone tracks the CPU package (±1.1 °C vs Argus, 2026-12-21).
+    // shortcut: assumes the first thermal zone is the CPU one (only \_TZ.THRM exists here); pick by name if a model has several.
+    private readonly ManagementObjectSearcher _tz = new("SELECT HighPrecisionTemperature FROM Win32_PerfFormattedData_Counters_ThermalZoneInformation");
+
     public Sensors() => _cpu.NextValue(); // first sample is always 0
+
+    /// <summary>Thermal zone reports tenths of a kelvin; 0 means no reading.</summary>
+    internal static double? ThermalZoneCelsius(uint tenthsKelvin) => tenthsKelvin == 0 ? null : tenthsKelvin / 10.0 - 273.15;
 
     public SensorReading Read(bool dgpuOn)
     {
         double load = Math.Clamp(_cpu.NextValue(), 0, 100);
         double? cpuT = null;
-        try { cpuT = HpBios.Call(BiosCodes.Command, BiosCodes.Temperature, new byte[] { 1 }, 4).Data[0]; } catch { }
+        try { cpuT = ThermalZoneCelsius(Convert.ToUInt32(_tz.Get().Cast<ManagementObject>().First()["HighPrecisionTemperature"])); } catch { }
         double? gpuT = null; double gpuL = 0;
         if (dgpuOn)
         {
