@@ -19,6 +19,9 @@ internal static class Program
         using var mutex = new Mutex(true, MutexName, out bool first);
         if (!first) return 0;
 
+        // Own taskbar identity: launched from the Start-menu shortcut, the taskbar otherwise shows the shortcut's
+        // (exe) icon and ignores the window icon, so the logo picker had no effect there.
+        SetCurrentProcessExplicitAppUserModelID("victus-ctl.app");
         ApplicationConfiguration.Initialize();
         var app = new TrayApp(startHidden: args.Contains("--tray")); // autostart passes --tray
         void Release() { try { app.ReleaseFans(); } catch { } }
@@ -32,6 +35,9 @@ internal static class Program
         Application.Run(app);
         return 0;
     }
+
+    [System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    static extern int SetCurrentProcessExplicitAppUserModelID(string appId);
 
     /// <summary>Signals a running instance to exit and waits (max 10 s) until it has released its mutex.</summary>
     static int SignalExit()
