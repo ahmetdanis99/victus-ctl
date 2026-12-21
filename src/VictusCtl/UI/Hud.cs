@@ -35,13 +35,8 @@ public static class Hud
     public static Point Clamp(Point p, Size s, Rectangle wa) =>
         new(Math.Clamp(p.X, wa.Left, Math.Max(wa.Left, wa.Right - s.Width)), Math.Clamp(p.Y, wa.Top, Math.Max(wa.Top, wa.Bottom - s.Height)));
 
-    /// <summary>
-    /// Where the HUD may sit. Over the taskbar the shell raises the taskbar above us on every click (verified 2026-12-22),
-    /// so on the desktop it stays in the work area. A fullscreen window in front (a game) hides the taskbar:
-    /// then the whole screen is fine, and a HUD parked at the bottom goes all the way down.
-    /// </summary>
-    public static Rectangle Area(Rectangle bounds, Rectangle workingArea, Rectangle? foreground) =>
-        foreground is { } f && f.Contains(bounds) ? bounds : workingArea;
+    /// <summary>A window covering the whole screen is in front (a game; the taskbar is behind it).</summary>
+    public static bool IsFullscreen(Rectangle bounds, Rectangle? foreground) => foreground is { } f && f.Contains(bounds);
 
     /// <summary>Saved position (null = top-left). Must be set on the UI thread.</summary>
     public static Point? Position { get; set; }
@@ -85,6 +80,18 @@ public static class Hud
             float s = DeviceDpi / 96f;
             _value = new Font("Segoe UI Semibold", 18f * s, GraphicsUnit.Pixel);
             _label = new Font("Segoe UI", 12f * s, GraphicsUnit.Pixel);
+        }
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string cls, string? title);
+        [DllImport("user32.dll")] static extern IntPtr SetWindowLongPtr(IntPtr h, int i, IntPtr v);
+        const int GWLP_HWNDPARENT = -8;
+        IntPtr _owner;
+
+        void SetOwner(IntPtr owner)
+        {
+            if (owner == _owner) return;
+            SetWindowLongPtr(Handle, GWLP_HWNDPARENT, owner);
+            _owner = owner;
         }
 
         [StructLayout(LayoutKind.Sequential)] struct RECT { public int L, T, R, B; }
@@ -169,8 +176,11 @@ public static class Hud
                 using var path = Round(new Rectangle(Point.Empty, Size), (int)(10 * S));
                 Region = new Region(path);
             }
-            var primary = Screen.PrimaryScreen!;
-            var screen = Area(primary.Bounds, primary.WorkingArea, ForegroundRect());
+            var screen = Screen.PrimaryScreen!.Bounds; // whole screen: the user parks it on the taskbar
+            // Over the taskbar, the shell raises the taskbar above every topmost window on each click (flicker, verified
+            // 2026-12-22). An owned window always stays above its owner, so on the desktop we ride on the taskbar as its
+            // owned window. In a game the taskbar sits behind the game, so there we drop the owner and stay plain topmost.
+            SetOwner(IsFullscreen(screen, ForegroundRect()) ? IntPtr.Zero : FindWindow("Shell_TrayWnd", null));
             if (!_dragging)
             {
                 var at = Clamp(Position ?? new Point(screen.Left + (int)(12 * S), screen.Top + (int)(12 * S)), Size, screen);

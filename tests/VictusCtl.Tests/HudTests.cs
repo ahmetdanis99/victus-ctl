@@ -43,21 +43,13 @@ public class HudTests
     [Fact] public void Clamp_InsideIsUnchanged() =>
         Assert.Equal(new Point(100, 200), Hud.Clamp(new Point(100, 200), new Size(320, 30), new Rectangle(0, 0, 1920, 1040)));
 
-    // In a game (fullscreen window in front, taskbar hidden) the HUD may sit at the very bottom;
-    // on the desktop it stays above the taskbar, where the shell can't cover it on every click.
+    // Fullscreen window in front = a game: the HUD stops riding on the taskbar (it would sink behind the game with it).
     static readonly Rectangle Screen1080 = new(0, 0, 1920, 1080), Work = new(0, 0, 1920, 1032);
 
-    [Fact] public void Area_FullscreenGame_UsesWholeScreen() =>
-        Assert.Equal(Screen1080, Hud.Area(Screen1080, Work, foreground: new Rectangle(0, 0, 1920, 1080)));
-
-    [Fact] public void Area_Desktop_StaysAboveTaskbar() =>
-        Assert.Equal(Work, Hud.Area(Screen1080, Work, foreground: new Rectangle(200, 100, 1200, 800)));
-
-    [Fact] public void Area_MaximizedWindow_IsNotFullscreen() =>
-        Assert.Equal(Work, Hud.Area(Screen1080, Work, foreground: Work));
-
-    [Fact] public void Area_NoForeground_StaysAboveTaskbar() =>
-        Assert.Equal(Work, Hud.Area(Screen1080, Work, foreground: null));
+    [Fact] public void Fullscreen_Game() => Assert.True(Hud.IsFullscreen(Screen1080, new Rectangle(0, 0, 1920, 1080)));
+    [Fact] public void Fullscreen_NotANormalWindow() => Assert.False(Hud.IsFullscreen(Screen1080, new Rectangle(200, 100, 1200, 800)));
+    [Fact] public void Fullscreen_NotAMaximizedWindow() => Assert.False(Hud.IsFullscreen(Screen1080, Work));
+    [Fact] public void Fullscreen_NotTheDesktop() => Assert.False(Hud.IsFullscreen(Screen1080, null));
 
     [Fact] public void Bridge_ParsesHudMove() =>
         Assert.Equal(new PanelCommand("hudMove", On: true), Bridge.Parse("{\"type\":\"hudMove\",\"on\":true}"));
