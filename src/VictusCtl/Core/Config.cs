@@ -17,6 +17,8 @@ public class Config
     public Mode Mode { get; set; } = Mode.Default;
     /// <summary>Off: fans stay with the BIOS, the app sends no fan commands. Off until fan commands are verified safely.</summary>
     public bool FanControl { get; set; }
+    /// <summary>Stop OMEN Hub's background process so the OMEN key no longer opens the Hub.</summary>
+    public bool BlockHub { get; set; } = true;
     public int? ManualPercent { get; set; }
     public bool StartWithWindows { get; set; } = true;
     public double LoadWeight { get; set; } = 0.15;

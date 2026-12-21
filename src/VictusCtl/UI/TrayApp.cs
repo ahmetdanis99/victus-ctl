@@ -24,7 +24,7 @@ public sealed class TrayApp : ApplicationContext
         _modes.Changed += OnChanged;
 
         _cfg.StartWithWindows = Autostart.IsEnabled(); // reflect the real task, never create it unasked
-        _panel = new PanelForm(m => Request(m), OnManual, OnAutostart, _cfg.FanControl);
+        _panel = new PanelForm(m => Request(m), OnManual, OnAutostart, _cfg.FanControl, OnBlockHub);
         _ = _panel.Handle; // create the handle so BeginInvoke works from WMI/timer threads
 
         var menu = new ContextMenuStrip();
@@ -35,10 +35,12 @@ public sealed class TrayApp : ApplicationContext
         _key.Pressed += mods => _panel.BeginInvoke(() => Request(KeyMap.Next(_modes.Current, mods)));
         _key.Start();
 
+        int ticks = 0;
         _timer.Tick += (_, _) =>
         {
             if (_cfg.FanControl) _fans.Tick();
             if (_panel.Visible) Refresh();
+            if (ticks++ % 5 == 0) Task.Run(() => HubBlocker.Run(_cfg.BlockHub)); // every 10 s, off the UI thread
         };
         _timer.Start();
 
@@ -90,6 +92,12 @@ public sealed class TrayApp : ApplicationContext
         Refresh();
     }
 
+    void OnBlockHub(bool on)
+    {
+        _cfg.BlockHub = on;
+        _cfg.Save(Config.DefaultPath);
+    }
+
     void OnPower(object? s, PowerModeChangedEventArgs e)
     {
         if (e.Mode is PowerModes.Resume or PowerModes.StatusChange)
@@ -107,7 +115,8 @@ public sealed class TrayApp : ApplicationContext
         if (_cfg.FanControl) try { rpm = _hw.FanRpm(); } catch { }
         static double? Ok(double? t) => t is > 0 and < 120 ? t : null;
         _panel.UpdateState(new PanelState(_modes.Current, Ok(r.CpuTemp), Ok(r.GpuTemp), _hw.DgpuOn, rpm.Cpu, rpm.Gpu,
-            _cfg.ManualPercent, _cfg.StartWithWindows, _fans.Failed ? "Fan kontrolü durdu, fanlar maksimumda." : null));
+            _cfg.ManualPercent, _cfg.StartWithWindows, _fans.Failed ? "Fan kontrolü durdu, fanlar maksimumda." : null,
+            _cfg.BlockHub));
     }
 
     void Balloon(string msg) => _tray.ShowBalloonTip(4000, "victus-ctl", msg, ToolTipIcon.Warning);

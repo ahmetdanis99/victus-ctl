@@ -3,7 +3,7 @@ using VictusCtl.Core;
 namespace VictusCtl.UI;
 
 public record PanelState(Mode Mode, double? CpuTemp, double? GpuTemp, bool DgpuOn, int CpuRpm, int GpuRpm,
-    int? ManualPercent, bool StartWithWindows, string? FanError);
+    int? ManualPercent, bool StartWithWindows, string? FanError, bool BlockHub = true);
 
 public sealed class PanelForm : Form
 {
@@ -13,11 +13,13 @@ public sealed class PanelForm : Form
     readonly TrackBar _slider = new() { Minimum = 0, Maximum = 100, TickFrequency = 10 };
     readonly Label _cpu = new(), _gpu = new(), _rpm = new(), _err = new() { ForeColor = Color.IndianRed, Visible = false };
     readonly CheckBox _auto = new() { Text = "Windows ile başlat" };
+    readonly CheckBox _hub = new() { Text = "OMEN tuşu Hub'ı açmasın" };
     bool _updating;
 
     readonly bool _fanControl;
 
-    public PanelForm(Action<Mode> onMode, Action<int?> onManual, Action<bool> onAutostart, bool fanControl = true)
+    public PanelForm(Action<Mode> onMode, Action<int?> onManual, Action<bool> onAutostart, bool fanControl = true,
+        Action<bool>? onBlockHub = null)
     {
         _fanControl = fanControl;
         FormBorderStyle = FormBorderStyle.None;
@@ -56,8 +58,12 @@ public sealed class PanelForm : Form
         _auto.SetBounds(12, y, 276, 24);
         _auto.CheckedChanged += (_, _) => { if (!_updating) onAutostart(_auto.Checked); };
         y += 26;
+        _hub.SetBounds(12, y, 276, 24);
+        _hub.CheckedChanged += (_, _) => { if (!_updating) onBlockHub?.Invoke(_hub.Checked); };
+        _hub.Visible = onBlockHub != null;
+        y += 26;
         _err.SetBounds(12, y, 276, 36);
-        Controls.AddRange(new Control[] { _manual, _slider, _cpu, _gpu, _rpm, _auto, _err });
+        Controls.AddRange(new Control[] { _manual, _slider, _cpu, _gpu, _rpm, _auto, _hub, _err });
         _manual.Visible = _slider.Visible = fanControl;
         ClientSize = new Size(300, y + 40);
 
@@ -78,6 +84,7 @@ public sealed class PanelForm : Form
             _gpu.Text = !s.DgpuOn ? "GPU: kapalı" : $"GPU: {(s.GpuTemp is double g ? $"{g:0}°C" : "—")}";
             _rpm.Text = _fanControl ? $"Fan: CPU {s.CpuRpm} rpm · GPU {s.GpuRpm} rpm" : "Fan: BIOS kontrolünde";
             _auto.Checked = s.StartWithWindows;
+            _hub.Checked = s.BlockHub;
             _err.Text = s.FanError ?? "";
             _err.Visible = s.FanError != null;
         }
