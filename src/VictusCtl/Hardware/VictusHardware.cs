@@ -10,7 +10,7 @@ public class VictusHardware : IHardware
 
     public VictusHardware()
     {
-        using var s = new ManagementObjectSearcher(@"SELECT PNPDeviceID FROM Win32_PnPEntity WHERE PNPDeviceID LIKE 'PCI\\VEN_10DE%'");
+        using var s = new ManagementObjectSearcher(@"SELECT PNPDeviceID FROM Win32_PnPEntity WHERE PNPClass = 'Display' AND PNPDeviceID LIKE 'PCI\\VEN_10DE%'"); // NVIDIA also exposes an HDMI audio device (probe 2026-12-21)
         _nvidiaId = s.Get().Cast<ManagementObject>().Select(o => (string?)o["PNPDeviceID"]).FirstOrDefault();
         DgpuOn = _nvidiaId != null && Status() == "OK";
     }

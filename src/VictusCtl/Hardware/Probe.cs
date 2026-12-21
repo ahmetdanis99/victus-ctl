@@ -50,7 +50,7 @@ public static class Probe
         Try("design data", () => Q(BiosCodes.DesignData, Array.Empty<byte>(), 128));
         Try("temperature", () => Q(BiosCodes.Temperature, new byte[] { 1 }, 4));
         Console.WriteLine(GpuSwitch.Run("powercfg", "/l").Out);
-        Try("nvidia", () => { using var s = new ManagementObjectSearcher(@"SELECT PNPDeviceID,Status FROM Win32_PnPEntity WHERE PNPDeviceID LIKE 'PCI\\VEN_10DE%'");
+        Try("nvidia", () => { using var s = new ManagementObjectSearcher(@"SELECT PNPDeviceID,Status FROM Win32_PnPEntity WHERE PNPClass = 'Display' AND PNPDeviceID LIKE 'PCI\\VEN_10DE%'");
             return string.Join("; ", s.Get().Cast<ManagementObject>().Select(o => $"{o["PNPDeviceID"]} [{o["Status"]}]")); });
 
         Console.WriteLine("== write tests ==");

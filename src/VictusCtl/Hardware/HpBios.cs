@@ -20,9 +20,9 @@ public static class HpBios
         inData["Command"] = (uint)command;
         inData["CommandType"] = (uint)commandType;
         inData["Size"] = (uint)input.Length;
-        var padded = new byte[128];
-        Array.Copy(input, padded, Math.Min(input.Length, 128));
-        inData["hpqBData"] = padded;
+        // hpqBData is WmiSizeIs("Size"): length must equal Size or WMI says "Invalid parameter" (probe 2026-12-21).
+        // Empty input keeps the 128-byte buffer, which the probe showed works for read queries.
+        inData["hpqBData"] = input.Length > 0 ? input : new byte[128];
 
         using var cls = new ManagementClass(Scope, "hpqBIntM", null);
         foreach (ManagementObject inst in cls.GetInstances())
