@@ -19,6 +19,8 @@ public class Config
     public bool FanControl { get; set; }
     /// <summary>Stop OMEN Hub's background process so the OMEN key no longer opens the Hub.</summary>
     public bool BlockHub { get; set; } = true;
+    /// <summary>Also stop OMEN Hub's helpers and its HPOmenCap service (RAM), except while the Hub window is open.</summary>
+    public bool HubOff { get; set; }
     /// <summary>Always-on-top game HUD (CPU/GPU load and temp, FPS).</summary>
     public bool HudOn { get; set; }
     /// <summary>HUD position in screen pixels; null = top-left default.</summary>

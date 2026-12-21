@@ -215,6 +215,7 @@ html[data-compact] .cfoot{display:flex;flex-direction:column;gap:10px;margin-top
     <span class="label">Ayarlar</span>
     <button class="sw" id="swAuto" role="switch" aria-checked="false"><span>Windows ile başlat</span><span class="track" aria-hidden="true"></span></button>
     <button class="sw" id="swHub" role="switch" aria-checked="false"><span>OMEN tuşu Hub'ı açmasın</span><span class="track" aria-hidden="true"></span></button>
+    <button class="sw" id="swHubOff" role="switch" aria-checked="false"><span>OMEN Hub'ı tamamen kapat</span><span class="track" aria-hidden="true"></span></button>
     <button class="sw" id="swHud" role="switch" aria-checked="false"><span>Oyun overlay'i</span><span class="track" aria-hidden="true"></span></button>
     <button class="sw" id="swHudMove" role="switch" aria-checked="false"><span>Overlay'i taşı</span><span class="track" aria-hidden="true"></span></button>
   </div>
@@ -380,6 +381,7 @@ function makeMock(kind) {
         case 'curveReset': if (KINDS.includes(o.kind)) { s.fanCurves[o.kind] = copy(DEF[o.kind]); sync(); } emit(); break;
         case 'autostart': s.startWithWindows = !!o.on; emit(); break;
         case 'blockHub': s.blockHub = !!o.on; emit(); break;
+        case 'hubOff': s.hubOff = !!o.on; emit(); break;
         case 'hud': s.hudOn = !!o.on; if (!s.hudOn) s.hudMoving = false; emit(); break;
         case 'hudMove': s.hudMoving = !!o.on; if (s.hudMoving) s.hudOn = true; emit(); break;
         case 'logo': if (o.logo === 'gauge' || o.logo === 'victus') s.logo = o.logo; emit(); break;
@@ -700,6 +702,7 @@ function render() {
 
   setSwitch('swAuto', pick('startWithWindows', !!S.startWithWindows));
   setSwitch('swHub', pick('blockHub', !!S.blockHub));
+  setSwitch('swHubOff', pick('hubOff', !!S.hubOff));
   setSwitch('swHud', pick('hudOn', !!S.hudOn));
   setSwitch('swHudMove', pick('hudMoving', !!S.hudMoving));
   applyLogo(pick('logo', S.logo || 'gauge'));
@@ -730,6 +733,7 @@ function toggle(id, key, type) {
 toggle('swFan', 'fanControl', 'fanControl');
 toggle('swAuto', 'startWithWindows', 'autostart');
 toggle('swHub', 'blockHub', 'blockHub');
+toggle('swHubOff', 'hubOff', 'hubOff');
 toggle('swHud', 'hudOn', 'hud');
 toggle('swHudMove', 'hudMoving', 'hudMove');
 

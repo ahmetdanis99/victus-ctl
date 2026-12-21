@@ -17,6 +17,7 @@ Performans modu, fan eğrisi, OMEN tuşu ve oyun içi overlay; hepsi tek bir pen
 | **4 mod** | Eco · Quiet · Default · Performance — BIOS termal modu, Windows güç planı ve NVIDIA durumunu birlikte ayarlar |
 | **OMEN tuşu** | Tek bas: Default ↔ Performance. Shift+OMEN: Quiet. Ctrl+OMEN: Eco. Alt+OMEN: oyun overlay'i aç/kapa |
 | **OMEN Hub'ı engelleme** | OMEN tuşu artık OMEN Hub'ı açmaz (isteğe bağlı) |
+| **OMEN Hub'ı tamamen kapat** | Hub'ın arka plan programlarını ve HPOmenCap servisini durdurur (~390 MB RAM). Hub penceresini açınca geri çalışır |
 | **Fan eğrisi** | Sıcaklık ve yüke göre otomatik fan; noktaları sürükleyerek düzenlenen eğri; manuel %0–100 |
 | **Güvenlik** | 95 °C'de fanlar tam hıza çıkar; sıcaklık okunamazsa fanlar tam hıza çıkar; 50 °C üstünde fan %20'nin altına inmez |
 | **Mod yazısı** | Mod değişince ekranda animasyonlu kısa bir yazı çıkar |
@@ -150,3 +151,4 @@ Arayüz tek bir `panel.html` dosyasıdır; tarayıcıda sahte verilerle açılab
 ## Teşekkür
 
 HP BIOS komutları, Linux `hp-wmi` sürücüsü ve [OmenMon](https://github.com/OmenMon/OmenMon) projesindeki çalışmalardan öğrenildi.
+

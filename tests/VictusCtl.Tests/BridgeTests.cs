@@ -32,6 +32,15 @@ public class BridgeTests
     public void Config_DefaultLogoIsOurs() => Assert.Equal("gauge", new Config().Logo);
 
     [Fact]
+    public void HubOff_RoundTrips()
+    {
+        Assert.True(Bridge.Parse("{\"type\":\"hubOff\",\"on\":true}")!.On);
+        var s = new PanelSnapshot(Mode.Default, new SensorReading(50, 40, 10, 5), true, false, null, false, null, (0, 0),
+            new List<double[]>(), null, false, true, HubOff: true);
+        Assert.True(JsonDocument.Parse(Bridge.ToStateJson(s)).RootElement.GetProperty("hubOff").GetBoolean());
+    }
+
+    [Fact]
     public void Parse_Mode_Valid()
     {
         var c = Bridge.Parse("{\"type\":\"mode\",\"mode\":\"Eco\"}");

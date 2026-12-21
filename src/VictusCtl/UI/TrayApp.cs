@@ -107,7 +107,7 @@ public sealed class TrayApp : ApplicationContext
                     if (ticks % 30 == 0) RearmFans(); // every 60 s: BIOS drops our levels ~2 min after a policy write
                 }
             }
-            if (ticks % 5 == 0) { try { HubBlocker.Run(_cfg.BlockHub); } catch { } } // every 10 s
+            if (ticks % 5 == 0) { try { HubBlocker.Run(_cfg.BlockHub, _cfg.HubOff); } catch { } } // every 10 s
             Thread.Sleep(2000);
         }
     }
@@ -249,6 +249,10 @@ public sealed class TrayApp : ApplicationContext
             case "fanControl" when c.On is bool on: OnFanControl(on); break;
             case "autostart" when c.On is bool on: OnAutostart(on); break;
             case "blockHub" when c.On is bool on: _cfg.BlockHub = on; _cfg.Save(Config.DefaultPath); break;
+            case "hubOff" when c.On is bool on:
+                _cfg.HubOff = on; _cfg.Save(Config.DefaultPath);
+                Task.Run(() => { try { HubBlocker.Run(_cfg.BlockHub, _cfg.HubOff); } catch { } }); // act now, not in up to 10 s
+                break;
             case "hide": _popup?.Hide(); break; // only the compact popup sends hide (Esc)
             case "openWindow": OpenPanel(); return;
             case "hud" when c.On is bool on: SetHud(on); break;
@@ -356,7 +360,7 @@ public sealed class TrayApp : ApplicationContext
             _fans.InSafety, _fans.Failed ? "Fan kontrolü durdu, fanlar maksimumda." : null, rpm,
             _cfg.Curves[curve],
             r.CpuTemp is not (> 0 and < 120) ? null : _cfg.FanControl ? _fans.LastEffectiveTemp : _cfg.CurveFor(curve).EffectiveTemp(r),
-            _cfg.StartWithWindows, _cfg.BlockHub, _cfg.Curves, curve, HudOn: _cfg.HudOn, HudMoving: _hudMoving, Logo: _cfg.Logo);
+            _cfg.StartWithWindows, _cfg.BlockHub, _cfg.Curves, curve, HudOn: _cfg.HudOn, HudMoving: _hudMoving, Logo: _cfg.Logo, HubOff: _cfg.HubOff);
         var json = Bridge.ToStateJson(snap);
         try { _panel?.Push(json); } catch { }
         try { _popup?.Push(json); } catch { }
