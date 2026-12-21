@@ -23,7 +23,7 @@ public static class Osd
             ShowInTaskbar = false;
             TopMost = true;
             StartPosition = FormStartPosition.Manual;
-            BackColor = ColorTranslator.FromHtml("#0d0d10");
+            BackColor = ColorTranslator.FromHtml("#0b1530");
             DoubleBuffered = true;
             AutoScaleMode = AutoScaleMode.Dpi;
             _timer.Tick += (_, _) => Tick();
@@ -75,9 +75,20 @@ public static class Osd
             using var big = new Font("Segoe UI", 26 * s * 0.75f, FontStyle.Bold, GraphicsUnit.Pixel);
             using var small = new Font("Segoe UI", 15 * s * 0.75f, GraphicsUnit.Pixel);
             var top = _sub.Length > 0 ? new RectangleF(0, 0, Width, Height * 0.6f) : new RectangleF(0, 0, Width, Height);
-            using var lime = new SolidBrush(ColorTranslator.FromHtml("#d4ff3a"));
-            using var muted = new SolidBrush(ColorTranslator.FromHtml("#a0a0aa"));
-            g.DrawString(_title, big, lime, top, fmt);
+            // Victus palette: navy card, title and underline in the red → orange → amber gradient.
+            var titleSize = g.MeasureString(_title, big);
+            var tx = (Width - titleSize.Width) / 2;
+            using var grad = new LinearGradientBrush(new RectangleF(tx, 0, Math.Max(1, titleSize.Width), Height), Color.Black, Color.Black, 0f)
+            {
+                InterpolationColors = new ColorBlend
+                {
+                    Colors = new[] { ColorTranslator.FromHtml("#ff1a00"), ColorTranslator.FromHtml("#ff6a00"), ColorTranslator.FromHtml("#ffb800") },
+                    Positions = new[] { 0f, 0.55f, 1f },
+                },
+            };
+            using var muted = new SolidBrush(ColorTranslator.FromHtml("#a9b4d6"));
+            g.DrawString(_title, big, grad, top, fmt);
+            g.FillRectangle(grad, tx, Height - 4 * s, titleSize.Width, 3 * s);
             if (_sub.Length > 0)
                 g.DrawString(_sub, small, muted, new RectangleF(0, Height * 0.6f, Width, Height * 0.35f), fmt);
         }

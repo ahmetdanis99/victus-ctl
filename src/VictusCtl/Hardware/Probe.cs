@@ -48,6 +48,8 @@ public static class Probe
         Console.SetOut(new Tee(con, file));
         Console.SetIn(new StreamReader(Console.OpenStandardInput()));
         Console.WriteLine($"log: {log}");
+        // Ctrl+C skips finally blocks: never leave fans at a test level.
+        Console.CancelKeyPress += (_, _) => { try { Q(BiosCodes.MaxFanSet, new byte[] { 1 }, 0); } catch { } };
         if (args.Length > 1 && args[1] == "key") { Key(); return 0; }
 
         Console.WriteLine("== read-only ==");

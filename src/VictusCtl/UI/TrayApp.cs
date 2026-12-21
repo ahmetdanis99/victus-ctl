@@ -28,6 +28,7 @@ public sealed class TrayApp : ApplicationContext
         _fans.Error += msg => _ui.BeginInvoke(() => Balloon($"Fan hatası, fanlar maksimuma alındı: {msg}"));
         _modes = new ModeManager(_hw, _fans, _cfg, EcoConfirm.Ask);
         _modes.Changed += OnChanged;
+        if (_cfg.FanControl) _fans.Reset(); // a previous run released to max fan
 
         _cfg.StartWithWindows = Autostart.IsEnabled(); // reflect the real task, never create it unasked
 
@@ -58,6 +59,14 @@ public sealed class TrayApp : ApplicationContext
         {
             _panel = new WebPanel();
             _panel.Command += OnCommand;
+            _panel.Failed += msg =>
+            {
+                Balloon($"Panel açılamadı (Microsoft Edge WebView2 Runtime gerekli): {msg}");
+                var p = _panel;
+                _panel = null; // next click retries
+                p?.Hide();
+                p?.Dispose();
+            };
         }
         Push();
         _panel.ShowNearTray();
@@ -119,7 +128,9 @@ public sealed class TrayApp : ApplicationContext
         if (on == _cfg.FanControl) return;
         if (on)
         {
-            if (MessageBox.Show(FanControlWarning, "victus-ctl", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+            if (MessageBox.Show(FanControlWarning, "victus-ctl", MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
+                    MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+            _fans.Reset(); // fans may still be at max from an earlier release
             _cfg.FanControl = true;
         }
         else
@@ -152,13 +163,15 @@ public sealed class TrayApp : ApplicationContext
         if (_panel == null) return;
         SensorReading r;
         (int Cpu, int Gpu) rpm = (0, 0);
-        try { r = _hw.Read(); } catch { r = new(null, null, 0, 0); }
-        if (_cfg.FanControl) try { rpm = _hw.FanRpm(); } catch { }
+        // Reuse the fan loop's reading: a second read doubles WMI + nvidia-smi on the UI thread and skews CPU load.
+        if (_cfg.FanControl && _fans.LastReading is { } last) r = last;
+        else try { r = _hw.Read(); } catch { r = new(null, null, 0, 0); }
+        try { rpm = _hw.FanRpm(); } catch { } // read-only; BIOS mode must not show "0 rpm" as if fans were dead
         var curve = ModeProfiles.For(_modes.Current).Curve;
         var snap = new PanelSnapshot(_modes.Current, r, _hw.DgpuOn, _cfg.FanControl, _cfg.ManualPercent,
             _fans.InSafety, _fans.Failed ? "Fan kontrolü durdu, fanlar maksimumda." : null, rpm,
             _cfg.Curves[curve],
-            r.CpuTemp is null ? null : _cfg.FanControl ? _fans.LastEffectiveTemp : _cfg.CurveFor(curve).EffectiveTemp(r),
+            r.CpuTemp is not (> 0 and < 120) ? null : _cfg.FanControl ? _fans.LastEffectiveTemp : _cfg.CurveFor(curve).EffectiveTemp(r),
             _cfg.StartWithWindows, _cfg.BlockHub);
         try { _panel.Push(Bridge.ToStateJson(snap)); } catch { }
     }

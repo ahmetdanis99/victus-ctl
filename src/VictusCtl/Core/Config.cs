@@ -24,7 +24,7 @@ public class Config
     public double LoadWeight { get; set; } = 0.15;
     public Dictionary<CurveKind, List<double[]>> Curves { get; set; } = new()
     {
-        [CurveKind.Quiet] = new() { new[] { 50.0, 0 }, new[] { 60.0, 25 }, new[] { 70.0, 40 }, new[] { 80.0, 60 }, new[] { 90.0, 100 } },
+        [CurveKind.Quiet] = new() { new[] { 50.0, 20 }, new[] { 60.0, 25 }, new[] { 70.0, 40 }, new[] { 80.0, 60 }, new[] { 90.0, 100 } },
         [CurveKind.Normal] = new() { new[] { 45.0, 20 }, new[] { 60.0, 35 }, new[] { 70.0, 55 }, new[] { 80.0, 75 }, new[] { 88.0, 100 } },
         [CurveKind.Aggressive] = new() { new[] { 40.0, 30 }, new[] { 55.0, 50 }, new[] { 65.0, 70 }, new[] { 75.0, 90 }, new[] { 82.0, 100 } },
     };

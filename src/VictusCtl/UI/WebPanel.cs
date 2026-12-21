@@ -11,6 +11,8 @@ public sealed class WebPanel : Form
     string? _pending;
 
     public event Action<PanelCommand>? Command;
+    /// <summary>WebView2 could not start (runtime missing, profile locked). The panel is unusable; dispose it.</summary>
+    public event Action<string>? Failed;
 
     public WebPanel()
     {
@@ -23,7 +25,13 @@ public sealed class WebPanel : Form
         ClientSize = new Size(LogicalToDeviceUnits(360), LogicalToDeviceUnits(600));
         Controls.Add(_web);
         Deactivate += (_, _) => Hide();
-        _ = InitAsync();
+        _ = InitSafeAsync();
+    }
+
+    async Task InitSafeAsync()
+    {
+        try { await InitAsync(); }
+        catch (Exception ex) { Failed?.Invoke(ex.Message); }
     }
 
     async Task InitAsync()
@@ -36,13 +44,16 @@ public sealed class WebPanel : Form
         core.Settings.AreDefaultContextMenusEnabled = false;
         core.Settings.IsStatusBarEnabled = false;
         core.Settings.IsZoomControlEnabled = false;
+        core.Settings.AreBrowserAcceleratorKeysEnabled = false;
+        core.NewWindowRequested += (_, e) => e.Handled = true; // never open an (elevated) popup window
         // Page is embedded and offline; block any navigation away from it.
         core.NavigationStarting += (_, e) => { if (_ready) e.Cancel = true; };
         core.WebMessageReceived += (_, e) =>
         {
             string json;
             try { json = e.WebMessageAsJson; } catch { return; }
-            if (Bridge.Parse(json) is { } cmd) Command?.Invoke(cmd);
+            // Return from the WebView2 handler first: a MessageBox inside it would re-enter WebView2.
+            if (Bridge.Parse(json) is { } cmd) BeginInvoke(() => Command?.Invoke(cmd));
         };
         core.NavigationCompleted += (_, _) =>
         {
