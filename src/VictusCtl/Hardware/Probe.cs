@@ -28,6 +28,14 @@ public static class Probe
         return Console.ReadLine()?.Trim().ToLower() != "s";
     }
 
+    // Temperature gate before every probe write step.
+    private static bool Safe()
+    {
+        var why = ProbeGuard.Refuse(new Sensors().Read(false).CpuTemp);
+        if (why != null) Console.WriteLine(why);
+        return why == null;
+    }
+
     private static void Pause() { Console.WriteLine("  ...5 s"); Thread.Sleep(5000); }
 
     public static int Run(string[] args)
@@ -55,27 +63,29 @@ public static class Probe
 
         Console.WriteLine("== write tests ==");
         foreach (var (name, mode) in new[] { ("Default", BiosCodes.ThermalDefault), ("Performance", BiosCodes.ThermalPerformance), ("Quiet", BiosCodes.ThermalQuiet) })
-            if (Ask($"thermal {name}"))
+            if (Ask($"thermal {name}") && Safe())
             {
                 Try($"thermal {name}", () => Q(BiosCodes.ThermalSet, new byte[] { 0xFF, mode, 0, 0 }, 0));
                 Pause();
             }
         Try("restore thermal Default", () => Q(BiosCodes.ThermalSet, new byte[] { 0xFF, BiosCodes.ThermalDefault, 0, 0 }, 0));
 
-        if (Ask("max fan on/off"))
+        if (Ask("max fan on/off") && Safe())
         {
             Try("max fan on", () => Q(BiosCodes.MaxFanSet, new byte[] { 1 }, 0)); Pause();
             Try("fan speed", () => Q(BiosCodes.FanSpeedGet, Array.Empty<byte>(), 128));
             Try("max fan off", () => Q(BiosCodes.MaxFanSet, new byte[] { 0 }, 0));
         }
-        if (Ask("fan level 20 then 40"))
+        if (Ask("fan level 30 then 45") && Safe())
         {
-            foreach (byte lvl in new byte[] { 20, 40 })
+            foreach (byte lvl in new byte[] { 30, 45 })
             {
+                if (!Safe()) break;
                 Try($"fan level {lvl}", () => Q(BiosCodes.FanLevelSet, new[] { lvl, lvl }, 0)); Pause();
                 Try("fan speed", () => Q(BiosCodes.FanSpeedGet, Array.Empty<byte>(), 128));
             }
-            Try("restore: level 0 + max off", () => { Q(BiosCodes.FanLevelSet, new byte[] { 0, 0 }, 0); return Q(BiosCodes.MaxFanSet, new byte[] { 0 }, 0); });
+            Try("restore: max fan on", () => Q(BiosCodes.MaxFanSet, new byte[] { 1 }, 0));
+            Console.WriteLine("Fanlar maksimumda bırakıldı, yeniden başlatınca BIOS'a döner.");
         }
 
         Console.WriteLine("== raw hpqBEvnt for 20 s: press OMEN, Shift+OMEN, Ctrl+OMEN ==");

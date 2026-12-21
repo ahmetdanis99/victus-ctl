@@ -23,7 +23,7 @@ public static class Osd
             ShowInTaskbar = false;
             TopMost = true;
             StartPosition = FormStartPosition.Manual;
-            BackColor = Color.FromArgb(24, 24, 28);
+            BackColor = ColorTranslator.FromHtml("#0d0d10");
             DoubleBuffered = true;
             AutoScaleMode = AutoScaleMode.Dpi;
             _timer.Tick += (_, _) => Tick();
@@ -51,7 +51,7 @@ public static class Osd
                 Region = new Region(path);
             var wa = Screen.PrimaryScreen!.WorkingArea;
             Location = new Point(wa.Left + (wa.Width - Width) / 2, wa.Bottom - Height - (int)(120 * s));
-            Opacity = 0.85;
+            Opacity = 0.9;
             _start = DateTime.UtcNow;
             Invalidate();
             if (!Visible) Show();
@@ -63,7 +63,7 @@ public static class Osd
             var t = (DateTime.UtcNow - _start).TotalSeconds;
             if (t < 1.5) return;
             if (t >= 1.8) { _timer.Stop(); Hide(); return; }
-            Opacity = 0.85 * (1.8 - t) / 0.3;
+            Opacity = 0.9 * (1.8 - t) / 0.3;
         }
 
         protected override void OnPaint(PaintEventArgs e)
@@ -75,9 +75,11 @@ public static class Osd
             using var big = new Font("Segoe UI", 26 * s * 0.75f, FontStyle.Bold, GraphicsUnit.Pixel);
             using var small = new Font("Segoe UI", 15 * s * 0.75f, GraphicsUnit.Pixel);
             var top = _sub.Length > 0 ? new RectangleF(0, 0, Width, Height * 0.6f) : new RectangleF(0, 0, Width, Height);
-            g.DrawString(_title, big, Brushes.White, top, fmt);
+            using var lime = new SolidBrush(ColorTranslator.FromHtml("#d4ff3a"));
+            using var muted = new SolidBrush(ColorTranslator.FromHtml("#a0a0aa"));
+            g.DrawString(_title, big, lime, top, fmt);
             if (_sub.Length > 0)
-                g.DrawString(_sub, small, Brushes.Silver, new RectangleF(0, Height * 0.6f, Width, Height * 0.35f), fmt);
+                g.DrawString(_sub, small, muted, new RectangleF(0, Height * 0.6f, Width, Height * 0.35f), fmt);
         }
 
         static GraphicsPath RoundRect(Rectangle r, int d)
