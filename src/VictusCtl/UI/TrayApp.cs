@@ -46,18 +46,27 @@ public sealed class TrayApp : ApplicationContext
         _tray.MouseDoubleClick += (_, e) => { if (e.Button == MouseButtons.Left) OpenPanel(); };
 
         // Step from Target (last pressed), not Current (last applied): presses during a ~1 s apply must not lag.
-        _key.Pressed += mods => _ui.BeginInvoke(() =>
+        _key.Pressed += mods =>
         {
-            if (mods.HasFlag(Modifiers.Alt)) SetHud(!_cfg.HudOn); // the HUD appearing/disappearing is the feedback
-            else Request(KeyMap.Next(_modes.Target, mods));
-        });
+            var t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+            _ui.BeginInvoke(() =>
+            {
+                var queued = System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
+                if (mods.HasFlag(Modifiers.Alt)) SetHud(!_cfg.HudOn); // the HUD appearing/disappearing is the feedback
+                else Request(KeyMap.Next(_modes.Target, mods));
+                LagLog($"key {mods}: wait {queued:0} ms, shown {System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds:0} ms");
+            });
+        };
         _key.Start();
 
         int ticks = 0;
         _timer.Tick += (_, _) =>
         {
+            var t0 = System.Diagnostics.Stopwatch.GetTimestamp();
             if (_cfg.FanControl) _fans.Tick();
             if (_panel is { Visible: true } || _popup is { Visible: true }) Push();
+            var busy = System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
+            if (busy > 50) LagLog($"timer blocked UI {busy:0} ms");
             if (ticks % 5 == 0) Task.Run(() => HubBlocker.Run(_cfg.BlockHub)); // every 10 s, off the UI thread
             if (_cfg.FanControl && ticks % 30 == 0) RearmFans(); // every 60 s: BIOS drops our levels ~2 min after a policy write
             ticks++;
@@ -204,6 +213,13 @@ public sealed class TrayApp : ApplicationContext
     }
 
     void ShowOsd(Mode m) => Osd.Show(m.ToString().ToUpperInvariant(), Subtitle(m));
+
+    // shortcut: temporary lag diagnostics for the slow-OSD report (2026-12-21); delete once the cause is fixed.
+    static readonly string LagFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "victus-ctl", "lag.log");
+    static void LagLog(string line)
+    {
+        try { File.AppendAllText(LagFile, $"{DateTime.Now:HH:mm:ss.fff} {line}{Environment.NewLine}"); } catch { }
+    }
 
     void OnChanged(Mode m)
     {
