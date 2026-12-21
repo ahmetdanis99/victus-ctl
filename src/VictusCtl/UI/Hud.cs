@@ -52,6 +52,9 @@ public static class Hud
         [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
         [DllImport("user32.dll")] static extern int SetWindowLong(IntPtr h, int i, int v);
         [DllImport("user32.dll")] static extern bool ReleaseCapture();
+        [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
+        static readonly IntPtr HWND_TOPMOST = new(-1);
+        const uint SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_NOACTIVATE = 0x10, SWP_NOOWNERZORDER = 0x200;
         [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
 
         const TextFormatFlags Flags = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine;
@@ -127,12 +130,24 @@ public static class Hud
             w += Gap * 2 * (segs.Count - 1);
             if (_edit) w += Gap * 2 + Measure(Hint, _label);
             var h = _value.Height + (int)(16 * S);
-            Size = new Size(w, h);
-            using (var path = Round(new Rectangle(Point.Empty, Size), (int)(10 * S))) Region = new Region(path);
+            // Only touch size/region when they change: re-setting the region every second made the HUD flicker.
+            var size = new Size(w, h);
+            if (size != Size || Region is null)
+            {
+                Size = size;
+                using var path = Round(new Rectangle(Point.Empty, Size), (int)(10 * S));
+                Region = new Region(path);
+            }
             var screen = Screen.PrimaryScreen!.Bounds; // whole screen, not WorkingArea: the user parks it at the very bottom
-            if (!_dragging) Location = Clamp(Position ?? new Point(screen.Left + (int)(12 * S), screen.Top + (int)(12 * S)), Size, screen);
+            if (!_dragging)
+            {
+                var at = Clamp(Position ?? new Point(screen.Left + (int)(12 * S), screen.Top + (int)(12 * S)), Size, screen);
+                if (at != Location) Location = at;
+            }
             if (!Visible) Show();
-            TopMost = true; // games that take topmost can push us down; re-assert each update
+            // Games that take topmost can push us down, so re-assert each update — but with NOACTIVATE.
+            // Form.TopMost = true activated the HUD every second: it closed the tray menu and fought other windows.
+            SetWindowPos(Handle, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
             Invalidate();
         }
 
