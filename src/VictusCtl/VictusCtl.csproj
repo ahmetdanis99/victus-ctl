@@ -7,7 +7,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>victus-ctl</AssemblyName>
-    <Version>1.0.3</Version>
+    <Version>1.0.4</Version>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <RootNamespace>VictusCtl</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -29,6 +29,8 @@
     <EmbeddedResource Include="Web\panel.html" LogicalName="panel.html" />
     <EmbeddedResource Include="Assets\app-icon.png" LogicalName="app-icon.png" />
     <EmbeddedResource Include="Assets\victus-v.png" LogicalName="victus-v.png" />
+    <EmbeddedResource Include="Assets\app.ico" LogicalName="app.ico" />
+    <EmbeddedResource Include="Assets\victus.ico" LogicalName="victus.ico" />
   </ItemGroup>
 
 </Project>

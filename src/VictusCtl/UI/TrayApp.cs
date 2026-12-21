@@ -38,6 +38,7 @@ public sealed class TrayApp : ApplicationContext
         _cfg.StartWithWindows = Autostart.IsEnabled(); // reflect the real task, never create it unasked
         if (!AppIcon.Kinds.Contains(_cfg.Logo)) _cfg.Logo = "gauge"; // hand-edited config
         _icon = AppIcon.Create(_cfg.Logo);
+        SyncShortcutIcons(); // a fresh install's shortcuts carry the exe icon; match the saved choice
 
         var menu = new ContextMenuStrip();
         menu.Items.Add("Aç", null, (_, _) => OpenPanel());
@@ -185,6 +186,15 @@ public sealed class TrayApp : ApplicationContext
         if (_panel != null) _panel.Icon = _icon;
         if (_popup != null) _popup.Icon = _icon;
         old.Dispose();
+        SyncShortcutIcons();
+    }
+
+    // Desktop / Start-menu shortcuts too (COM + file writes: off the UI thread, best effort).
+    void SyncShortcutIcons()
+    {
+        var kind = _cfg.Logo;
+        var exe = Application.ExecutablePath;
+        Task.Run(() => { try { ShortcutIcons.Apply(kind, exe); } catch { } });
     }
 
     void SetHudMove(bool on)

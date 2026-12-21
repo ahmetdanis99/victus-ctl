@@ -52,6 +52,10 @@ Filename: "{app}\victus-ctl.exe"; Description: "{cm:LaunchProgram,{#AppName}}"; 
 Filename: "{app}\victus-ctl.exe"; Parameters: "--exit"; Flags: runhidden waituntilterminated; RunOnceId: "ExitApp"
 Filename: "{sys}\schtasks.exe"; Parameters: "/delete /tn victus-ctl /f"; Flags: runhidden waituntilterminated; RunOnceId: "DelTask"
 
+[UninstallDelete]
+; per-logo shortcut icons written by the app (ShortcutIcons)
+Type: filesandordirs; Name: "{commonappdata}\victus-ctl"
+
 [Code]
 // Upgrade: ask the running copy to quit the normal way before files are replaced.
 function PrepareToInstall(var NeedsRestart: Boolean): String;
