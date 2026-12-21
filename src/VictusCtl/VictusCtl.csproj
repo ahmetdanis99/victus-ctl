@@ -9,14 +9,21 @@
     <AssemblyName>victus-ctl</AssemblyName>
     <RootNamespace>VictusCtl</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- WebView2's package also ships a WPF dll; we only use the WinForms control. -->
+    <NoWarn>$(NoWarn);MSB3277</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
     <PackageReference Include="System.Management" Version="8.0.0" />
   </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="VictusCtl.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Web\panel.html" LogicalName="panel.html" Condition="Exists('Web\panel.html')" />
   </ItemGroup>
 
 </Project>

@@ -15,6 +15,8 @@ public class FanController(IHardware hw, Func<CurveKind, FanCurve> curves)
     public CurveKind Curve { get; set; } = CurveKind.Normal;
     public int? ManualPercent { get; set; }
     public bool Failed { get; private set; }
+    public bool InSafety => safety;
+    public double? LastEffectiveTemp { get; private set; }
     public event Action<string>? Error;
 
     public void Tick()
@@ -53,6 +55,7 @@ public class FanController(IHardware hw, Func<CurveKind, FanCurve> curves)
         }
 
         var eff = curves(Curve).EffectiveTemp(r);
+        LastEffectiveTemp = eff;
         var percent = ManualPercent is int m ? Math.Max(m, MinManualPercent) : curves(Curve).PercentFor(eff);
         var level = (int)Math.Round(percent / 100 * hw.MaxFanLevel, MidpointRounding.AwayFromZero);
 

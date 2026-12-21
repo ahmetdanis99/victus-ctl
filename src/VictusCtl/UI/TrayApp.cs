@@ -7,45 +7,74 @@ namespace VictusCtl.UI;
 
 public sealed class TrayApp : ApplicationContext
 {
+    const string FanControlWarning =
+        "Fan kontrolü deneyseldir. Fanlar program tarafından yönetilecek; 95°C'de fanlar maksimuma çıkar. " +
+        "Bilgisayar boştayken açın. Devam edilsin mi?";
+
     readonly Config _cfg = Config.Load(Config.DefaultPath);
     readonly VictusHardware _hw = new();
     readonly FanController _fans;
     readonly ModeManager _modes;
     readonly OmenKeyListener _key = new();
     readonly NotifyIcon _tray;
-    readonly PanelForm _panel;
+    readonly Control _ui = new(); // marshals WMI/timer callbacks onto the UI thread
     readonly System.Windows.Forms.Timer _timer = new() { Interval = 2000 };
+    WebPanel? _panel; // created on first open, then kept alive hidden
 
     public TrayApp()
     {
+        _ = _ui.Handle;
         _fans = new FanController(_hw, _cfg.CurveFor) { ManualPercent = _cfg.ManualPercent };
-        _fans.Error += msg => _panel!.BeginInvoke(() => Balloon($"Fan hatası, fanlar maksimuma alındı: {msg}"));
+        _fans.Error += msg => _ui.BeginInvoke(() => Balloon($"Fan hatası, fanlar maksimuma alındı: {msg}"));
         _modes = new ModeManager(_hw, _fans, _cfg, EcoConfirm.Ask);
         _modes.Changed += OnChanged;
 
         _cfg.StartWithWindows = Autostart.IsEnabled(); // reflect the real task, never create it unasked
-        _panel = new PanelForm(m => Request(m), OnManual, OnAutostart, _cfg.FanControl, OnBlockHub);
-        _ = _panel.Handle; // create the handle so BeginInvoke works from WMI/timer threads
 
         var menu = new ContextMenuStrip();
         menu.Items.Add("Çıkış", null, (_, _) => ExitThread());
         _tray = new NotifyIcon { Icon = SystemIcons.Application, Text = "victus-ctl", Visible = true, ContextMenuStrip = menu };
-        _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) { Refresh(); _panel.ShowNearTray(); } };
+        _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) OpenPanel(); };
 
-        _key.Pressed += mods => _panel.BeginInvoke(() => Request(KeyMap.Next(_modes.Current, mods)));
+        _key.Pressed += mods => _ui.BeginInvoke(() => Request(KeyMap.Next(_modes.Current, mods)));
         _key.Start();
 
         int ticks = 0;
         _timer.Tick += (_, _) =>
         {
             if (_cfg.FanControl) _fans.Tick();
-            if (_panel.Visible) Refresh();
+            if (_panel is { Visible: true }) Push();
             if (ticks++ % 5 == 0) Task.Run(() => HubBlocker.Run(_cfg.BlockHub)); // every 10 s, off the UI thread
         };
         _timer.Start();
 
         SystemEvents.PowerModeChanged += OnPower;
         Request(_cfg.Mode, startup: true);
+    }
+
+    void OpenPanel()
+    {
+        if (_panel == null)
+        {
+            _panel = new WebPanel();
+            _panel.Command += OnCommand;
+        }
+        Push();
+        _panel.ShowNearTray();
+    }
+
+    void OnCommand(PanelCommand c)
+    {
+        switch (c.Type)
+        {
+            case "mode" when c.Mode is Mode m: Request(m); break;
+            case "fanManual": OnManual(c.Percent); break;
+            case "fanControl" when c.On is bool on: OnFanControl(on); break;
+            case "autostart" when c.On is bool on: OnAutostart(on); break;
+            case "blockHub" when c.On is bool on: _cfg.BlockHub = on; _cfg.Save(Config.DefaultPath); break;
+            case "hide": _panel?.Hide(); break;
+        }
+        Push(); // always re-sync: a cancelled dialog snaps the page's toggle back
     }
 
     async void Request(Mode m, bool startup = false)
@@ -62,6 +91,7 @@ public sealed class TrayApp : ApplicationContext
             Osd.Show("HATA", $"{m} uygulanamadı");
             Balloon($"Mod uygulanamadı ({m}): {ex.Message}");
         }
+        Push();
     }
 
     void ShowOsd(Mode m) => Osd.Show(m.ToString().ToUpperInvariant(), Subtitle(m));
@@ -70,7 +100,7 @@ public sealed class TrayApp : ApplicationContext
     {
         _cfg.Save(Config.DefaultPath);
         _tray.Text = $"victus-ctl — {m}";
-        if (_panel.Visible) Refresh();
+        Push();
     }
 
     string? Subtitle(Mode m) =>
@@ -84,39 +114,53 @@ public sealed class TrayApp : ApplicationContext
         _cfg.Save(Config.DefaultPath);
     }
 
+    void OnFanControl(bool on)
+    {
+        if (on == _cfg.FanControl) return;
+        if (on)
+        {
+            if (MessageBox.Show(FanControlWarning, "victus-ctl", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+            _cfg.FanControl = true;
+        }
+        else
+        {
+            _cfg.FanControl = false;
+            try { _hw.ReleaseFanControl(); } catch { }
+            Balloon("Fan kontrolü kapatıldı. Fanlar maksimumda; yeniden başlatınca BIOS'a döner.");
+        }
+        _cfg.Save(Config.DefaultPath);
+    }
+
     void OnAutostart(bool on)
     {
         try { if (on) Autostart.Enable(Application.ExecutablePath); else Autostart.Disable(); _cfg.StartWithWindows = on; }
         catch (Exception ex) { Balloon($"Otomatik başlatma ayarlanamadı: {ex.Message}"); }
-        _cfg.Save(Config.DefaultPath);
-        Refresh();
-    }
-
-    void OnBlockHub(bool on)
-    {
-        _cfg.BlockHub = on;
         _cfg.Save(Config.DefaultPath);
     }
 
     void OnPower(object? s, PowerModeChangedEventArgs e)
     {
         if (e.Mode is PowerModes.Resume or PowerModes.StatusChange)
-            _panel.BeginInvoke(async () =>
+            _ui.BeginInvoke(async () =>
             {
                 try { await _modes.ReapplyAsync(); } catch (Exception ex) { Balloon($"Mod yeniden uygulanamadı: {ex.Message}"); }
             });
     }
 
-    void Refresh()
+    void Push()
     {
+        if (_panel == null) return;
         SensorReading r;
         (int Cpu, int Gpu) rpm = (0, 0);
         try { r = _hw.Read(); } catch { r = new(null, null, 0, 0); }
         if (_cfg.FanControl) try { rpm = _hw.FanRpm(); } catch { }
-        static double? Ok(double? t) => t is > 0 and < 120 ? t : null;
-        _panel.UpdateState(new PanelState(_modes.Current, Ok(r.CpuTemp), Ok(r.GpuTemp), _hw.DgpuOn, rpm.Cpu, rpm.Gpu,
-            _cfg.ManualPercent, _cfg.StartWithWindows, _fans.Failed ? "Fan kontrolü durdu, fanlar maksimumda." : null,
-            _cfg.BlockHub));
+        var curve = ModeProfiles.For(_modes.Current).Curve;
+        var snap = new PanelSnapshot(_modes.Current, r, _hw.DgpuOn, _cfg.FanControl, _cfg.ManualPercent,
+            _fans.InSafety, _fans.Failed ? "Fan kontrolü durdu, fanlar maksimumda." : null, rpm,
+            _cfg.Curves[curve],
+            r.CpuTemp is null ? null : _cfg.FanControl ? _fans.LastEffectiveTemp : _cfg.CurveFor(curve).EffectiveTemp(r),
+            _cfg.StartWithWindows, _cfg.BlockHub);
+        try { _panel.Push(Bridge.ToStateJson(snap)); } catch { }
     }
 
     void Balloon(string msg) => _tray.ShowBalloonTip(4000, "victus-ctl", msg, ToolTipIcon.Warning);
@@ -133,6 +177,7 @@ public sealed class TrayApp : ApplicationContext
         _timer.Stop();
         _key.Dispose();
         ReleaseFans();
+        _panel?.Dispose();
         _tray.Visible = false;
         _tray.Dispose();
         base.ExitThreadCore();
