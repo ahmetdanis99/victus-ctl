@@ -8,43 +8,49 @@
 <title>victus-ctl</title>
 <style>
 :root{
-  --bg:#0d0d10; --s1:#16161b; --s2:#1d1d23; --s3:#2a2a32;
-  --line:rgba(255,255,255,.07); --line-2:rgba(255,255,255,.12);
-  --text:#ececf1; --muted:#9a9aa8; --muted-s:#a3a3b0;
-  --accent:#d4ff3a; --on-accent:#0d0d10; --warn:#ff8a3d; --hot:#ff4d4d;
+  --bg:#070d1f; --bg-2:#0b1530; --s1:#0f1a38; --s2:#142249; --s3:#1c2c5a;
+  --line:rgba(120,150,230,.14); --line-2:rgba(120,150,230,.24);
+  --text:#eef2ff; --muted:#a9b4d6; --muted-s:#b4bede;
+  --grad:linear-gradient(90deg,#ff1a00,#ff6a00 55%,#ffb800);
+  --heat:linear-gradient(90deg,#ffb800,#ff6a00 55%,#ff1a00);
+  --o:#ff6a00; --focus:#ff8a1f; --on-accent:#1a0700;
+  --amber:#ffb800; --hot:#ff4d4d; --danger-ink:#16040a;
   --ease:cubic-bezier(.2,.8,.2,1);
   --font:"Segoe UI Variable","Segoe UI",system-ui,sans-serif;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden;background:var(--bg)}
-main{height:100%;display:flex;flex-direction:column;gap:10px;padding:12px 16px}
+main{position:relative;height:100%;display:flex;flex-direction:column;gap:10px;padding:12px 16px}
 body{
   font:13px/1.35 var(--font);color:var(--text);
   -webkit-font-smoothing:antialiased;user-select:none;cursor:default;
   font-variant-numeric:tabular-nums;
   background:
-    radial-gradient(260px 180px at 100% -10%, rgba(212,255,58,var(--glow,.07)), transparent 70%),
-    var(--bg);
-  transition:--glow .6s;
+    radial-gradient(240px 170px at 100% -8%, rgba(255,106,0,var(--glow,.10)), transparent 70%),
+    radial-gradient(320px 220px at -10% 110%, rgba(40,80,200,.16), transparent 70%),
+    linear-gradient(180deg,var(--bg-2),var(--bg));
 }
-body[data-mode="Eco"]{--glow:.04} body[data-mode="Quiet"]{--glow:.03}
-body[data-mode="Default"]{--glow:.06} body[data-mode="Performance"]{--glow:.11}
+body[data-mode="Eco"]{--glow:.05} body[data-mode="Quiet"]{--glow:.04}
+body[data-mode="Default"]{--glow:.09} body[data-mode="Performance"]{--glow:.16}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 :focus{outline:none}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 svg{display:block;flex:none}
 .label{font-size:10.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--muted-s)}
 
 /* ---------- header ---------- */
 header{flex:none}
-.top{display:flex;align-items:center;gap:8px;height:24px}
-.brand{font-size:11px;font-weight:700;letter-spacing:.26em;color:var(--muted)}
-.brand b{color:var(--accent);font-weight:700}
-.chip-demo{font-size:9.5px;font-weight:700;letter-spacing:.14em;color:var(--on-accent);background:var(--accent);border-radius:4px;padding:1px 5px}
-.close{margin-left:auto;width:24px;height:24px;border-radius:8px;display:grid;place-items:center;color:var(--muted);transition:background .15s,color .15s}
+.top{display:flex;align-items:center;gap:8px;height:24px;padding-right:32px}
+.mark{width:18px;height:12px}
+.brand{position:relative;font-size:11.5px;font-weight:300;letter-spacing:.35em;color:var(--text);padding-bottom:3px}
+.brand::after{content:"";position:absolute;left:0;right:.35em;bottom:0;height:1.5px;border-radius:1px;background:var(--grad)}
+.brand b{font-weight:300;color:var(--o)}
+.chip-demo{font-size:9px;font-weight:700;letter-spacing:.14em;color:var(--muted-s);border:1px solid var(--line-2);border-radius:4px;padding:0 5px;line-height:14px}
+.close{position:absolute;top:12px;right:12px;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--muted);transition:background .15s,color .15s}
 .close:hover{background:var(--s2);color:var(--text)}
 .close:active{transform:scale(.94)}
+.close:focus-visible{outline-offset:0}
 h1{font-size:35px;line-height:36px;font-weight:650;letter-spacing:-.035em;margin:4px 0 2px;white-space:nowrap}
 .hint{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:4px;flex-wrap:nowrap;white-space:nowrap}
 kbd{font:600 10px/1 var(--font);letter-spacing:.03em;color:var(--text);background:var(--s1);border:1px solid var(--line-2);border-bottom-width:2px;border-radius:4px;padding:2px 4px}
@@ -53,13 +59,13 @@ kbd i{font-style:normal;color:var(--muted);margin:0 1px}
 
 /* ---------- mode switcher ---------- */
 .modes{flex:none;position:relative;display:grid;grid-template-columns:repeat(4,1fr);height:52px;padding:4px;background:var(--s1);border:1px solid var(--line);border-radius:18px}
-.modes .ind{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/4);border-radius:14px;background:var(--accent);
-  box-shadow:0 6px 18px -6px rgba(212,255,58,.45);transform:translateX(calc(var(--i,2)*100%));transition:transform 220ms var(--ease)}
+.modes .ind{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/4);border-radius:14px;background:var(--grad);
+  box-shadow:0 8px 20px -8px rgba(255,90,0,.7);transform:translateX(calc(var(--i,2)*100%));transition:transform 220ms var(--ease)}
 .modes:not([style]) .ind{opacity:0}
 .mode{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:14px;
   color:var(--muted-s);font-size:11px;font-weight:600;letter-spacing:.01em;transition:color .2s,background .15s}
-.mode:hover{color:var(--accent);background:rgba(212,255,58,.07);box-shadow:inset 0 0 0 1px rgba(212,255,58,.4)}
-.mode[aria-pressed="true"]{color:var(--on-accent);background:none;box-shadow:none}
+.mode:hover{color:#ffc56b;background:rgba(255,106,0,.10);box-shadow:inset 0 0 0 1px rgba(255,138,31,.5)}
+.mode[aria-pressed="true"]{color:var(--on-accent);font-weight:700;background:none;box-shadow:none}
 .mode:active{transform:scale(.96)}
 .mode:focus-visible{outline-offset:2px}
 
@@ -75,23 +81,24 @@ kbd i{font-style:normal;color:var(--muted);margin:0 1px}
 .temp.off .num{font-size:15px;color:var(--muted-s);font-weight:500;letter-spacing:0}
 .temp.off .unit,.temp.na .unit{display:none}
 .temp.na .num{color:var(--muted-s)}
-.bar{margin-top:6px;height:4px;border-radius:2px;background:rgba(255,255,255,.06);overflow:hidden}
-.bar i{display:block;height:100%;width:0;border-radius:2px;background:var(--accent);transition:width 400ms var(--ease),background-color .3s}
-.warn .num{color:var(--warn)} .warn .bar i{background:var(--warn)}
-.hot .num{color:var(--hot)} .hot .bar i{background:var(--hot)}
+.bar{position:relative;margin-top:6px;height:4px;border-radius:2px;background:rgba(120,150,230,.14);overflow:hidden}
+/* the heat gradient spans the full track; the fill reveals it, so hotter = redder */
+.bar i{position:absolute;inset:0 auto 0 0;width:0;border-radius:2px;overflow:hidden;transition:width 400ms var(--ease)}
+.bar i::before{content:"";position:absolute;top:0;bottom:0;left:0;width:var(--track,150px);background:var(--heat)}
+.warn .num{color:var(--amber)}
+.hot .num{color:var(--hot)}
 
 /* ---------- fan ---------- */
-.fan{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;padding:12px;transition:border-color .3s}
-.fan.safety{border-color:rgba(255,77,77,.45)}
+.fan{position:relative;overflow:hidden;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;padding:12px;transition:border-color .3s}
+.fan.safety{border-color:rgba(255,77,77,.55)}
 .fan-head{display:flex;align-items:center;gap:8px;height:20px;flex:none}
 .fan-head svg{color:var(--muted-s);transition:color .3s}
-.fan.on .fan-head svg{color:var(--accent)}
+.fan.on .fan-head svg{color:var(--o)}
 .status{margin-left:auto;font-size:11px;font-weight:600;letter-spacing:.04em;color:var(--muted-s);border:1px solid var(--line-2);border-radius:999px;padding:1px 8px;line-height:16px}
-.fan.on .status{color:var(--accent);border-color:rgba(212,255,58,.35)}
-.fan.safety .status{color:#16040a;background:var(--hot);border-color:var(--hot)}
+.fan.on .status{color:#ffc56b;border-color:rgba(255,138,31,.45)}
+.fan.safety .status{color:var(--danger-ink);background:var(--hot);border-color:var(--hot)}
 
-.fan{position:relative;overflow:hidden}
-.ghost{position:absolute;right:-22px;top:-6px;color:rgba(255,255,255,.09);animation:spin 24s linear infinite;pointer-events:none}
+.ghost{position:absolute;right:-22px;top:-6px;color:rgba(150,175,255,.08);animation:spin 24s linear infinite;pointer-events:none}
 .fan-off>*:not(.ghost){position:relative}
 .fan-off{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:8px 0}
 .fan-off h2{font-size:17px;font-weight:600;letter-spacing:-.015em}
@@ -102,80 +109,89 @@ kbd i{font-style:normal;color:var(--muted);margin:0 1px}
 .tile .k svg{color:var(--muted-s)}
 .tile .v{font-size:20px;font-weight:600;letter-spacing:-.02em;line-height:24px;margin-top:2px}
 .tile .v small{font-size:11px;font-weight:500;color:var(--muted-s);margin-left:3px;letter-spacing:0}
-.fan-on{flex:1;min-height:0;display:none;flex-direction:column;gap:10px;padding-top:10px}
+.fan-on{flex:1;min-height:0;display:none;flex-direction:column;gap:10px;padding:10px 0 10px}
 .fan.on .fan-on{display:flex} .fan.on .fan-off{display:none}
 
-.alert{display:none;align-items:flex-start;gap:8px;border-radius:10px;padding:6px 10px;font-size:12px}
+.alert{display:none;flex:none;align-items:flex-start;gap:8px;border-radius:10px;padding:5px 10px;font-size:12px}
 .alert.show{display:flex}
-.alert.safe{background:var(--hot);color:#16040a}
+.alert.safe{background:var(--hot);color:var(--danger-ink)}
 .alert.safe strong{font-weight:700;letter-spacing:.06em}
-.alert.err{background:rgba(255,77,77,.1);color:#ff9a9a;border:1px solid rgba(255,77,77,.25)}
+.alert.err{background:rgba(255,77,77,.12);color:#ffb0b0;border:1px solid rgba(255,77,77,.3)}
 .alert small{display:block;font-size:11px;font-weight:500;letter-spacing:0;line-height:1.25}
 .alert.safe div{min-width:0}
 .alert svg{margin-top:1px}
 
 .ctl{display:grid;grid-template-columns:124px 1fr;gap:12px;align-items:center;height:32px;flex:none}
-.seg{position:relative;display:grid;grid-template-columns:1fr 1fr;height:32px;padding:3px;background:var(--s2);border:1px solid var(--line);border-radius:10px}
-.seg .ind{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/2);border-radius:7px;background:var(--s3);box-shadow:inset 0 0 0 1px var(--line-2);
+.seg{position:relative;display:grid;grid-template-columns:1fr 1fr;height:32px;padding:3px;background:var(--s2);border:1px solid var(--line);border-radius:10px;transition:opacity .2s}
+.seg .ind{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/2);border-radius:7px;background:var(--s3);box-shadow:inset 0 0 0 1px rgba(255,138,31,.45);
   transform:translateX(calc(var(--i,0)*100%));transition:transform 200ms var(--ease)}
 .seg button{position:relative;z-index:1;font-size:12px;font-weight:600;color:var(--muted-s);border-radius:7px;transition:color .2s}
-.seg button:hover{color:var(--text);background:rgba(255,255,255,.07)}
+.seg button:hover{color:var(--text);background:rgba(120,150,230,.12)}
 .seg button[aria-pressed="true"]:hover{background:none}
-.seg button[aria-pressed="true"]{color:var(--accent)}
+.seg button[aria-pressed="true"]{color:#ffc56b}
 .seg button:focus-visible{outline-offset:-1px}
+.seg.disabled{opacity:.4}
+.seg.disabled button{cursor:not-allowed}
+.seg.disabled button:hover{background:none;color:var(--muted-s)}
 .manual-box{display:flex;align-items:center;gap:10px;min-width:0}
+.manual-box.disabled{opacity:.4;pointer-events:none}
 .pct{font-size:14px;font-weight:600;width:40px;text-align:right;flex:none}
 .auto-note{font-size:12px;color:var(--muted-s);white-space:nowrap}
 .auto-note b{color:var(--text);font-weight:600}
 input[type=range]{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:20px;background:transparent;cursor:pointer;--p:50%}
-input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--accent) var(--p),rgba(255,255,255,.1) var(--p))}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:50%;background:var(--accent);border:3px solid var(--bg);box-shadow:0 0 0 1px rgba(212,255,58,.6);transition:transform .15s}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;
+  background:linear-gradient(90deg,transparent var(--p),rgba(120,150,230,.2) var(--p)),var(--grad)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:50%;background:#ffb800;border:3px solid var(--s1);box-shadow:0 0 0 1px rgba(255,138,31,.7);transition:transform .15s}
 input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.12)}
 input[type=range]:active::-webkit-slider-thumb{transform:scale(1.2)}
 input[type=range]:focus-visible{outline:none}
-input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 2px var(--accent)}
-input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:rgba(255,255,255,.1)}
-input[type=range]::-moz-range-progress{height:4px;border-radius:2px;background:var(--accent)}
-input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--accent);border:3px solid var(--bg)}
+input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 2px var(--focus)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:rgba(120,150,230,.2)}
+input[type=range]::-moz-range-progress{height:4px;border-radius:2px;background:var(--grad)}
+input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#ffb800;border:3px solid var(--s1)}
 
-.viz{display:grid;grid-template-columns:76px 1fr;gap:12px;flex:none;height:80px}
+.viz{display:grid;grid-template-columns:76px 1fr;gap:12px;flex:1 1 auto;min-height:80px}
 .rpms{display:flex;flex-direction:column;justify-content:space-between;padding:2px 0}
 .rpm .k{display:flex;align-items:center;gap:5px}
 .rpm .k svg{color:var(--muted-s)}
 .rpm .v{font-size:15px;font-weight:600;letter-spacing:-.01em;margin-top:1px}
 .rpm .v small{font-size:10px;font-weight:500;color:var(--muted-s);margin-left:2px}
+.target{border-top:1px solid var(--line);padding-top:6px}
+.target .v{font-size:18px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.fan.safety .target{display:none}
+.fan.safety .viz,.fan.safety .chart{min-height:68px}
 .spin{transform-origin:50% 50%;animation:spin var(--dur,0s) linear infinite}
 .spin.idle{animation:none}
 @keyframes spin{to{transform:rotate(360deg)}}
-.chart{width:100%;height:80px;border-radius:10px;background:var(--s2);border:1px solid var(--line)}
-.chart .grid{stroke:rgba(255,255,255,.06);stroke-width:1}
-.chart .band-w{fill:rgba(255,138,61,.06)} .chart .band-h{fill:rgba(255,77,77,.08)}
-.chart .curve{fill:none;stroke:var(--accent);stroke-width:1.75;stroke-linejoin:round;stroke-linecap:round;transition:opacity .3s}
+.chart{width:100%;height:100%;min-height:80px;border-radius:10px;background:var(--s2);border:1px solid var(--line)}
+.chart .grid{stroke:rgba(120,150,230,.12);stroke-width:1}
+.chart .band-w{fill:rgba(255,184,0,.06)} .chart .band-h{fill:rgba(255,77,77,.09)}
+.chart .curve{fill:none;stroke:url(#gc);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;transition:opacity .3s}
 .chart .area{fill:url(#ga);transition:opacity .3s}
 .chart text{font:500 9.5px var(--font);fill:var(--muted-s)}
 .chart .man{stroke:var(--text);stroke-width:1;stroke-dasharray:3 3;opacity:0}
-.chart.manual .curve,.chart.manual .area{opacity:.35}
-.chart.manual .man{opacity:.7}
+.chart.manual .curve,.chart.manual .area{opacity:.4}
+.chart.manual .man{opacity:.75}
 .chart .pt{transition:transform 400ms var(--ease)}
-.chart .pt .halo{fill:rgba(212,255,58,.22)} .chart .pt .core{fill:var(--accent);stroke:var(--bg);stroke-width:2}
-.chart.safe .pt .halo{fill:rgba(255,77,77,.3)} .chart.safe .pt .core{fill:var(--hot)}
+.chart .pt .halo{fill:rgba(255,106,0,.3)} .chart .pt .core{fill:url(#gd);stroke:var(--s2);stroke-width:2}
+.chart.safe .pt .halo{fill:rgba(255,77,77,.35)} .chart.safe .pt .core{fill:var(--hot)}
 .chart .pt.none{opacity:0}
 
 /* ---------- switches ---------- */
 .sw{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;height:28px;padding:0 2px;border-radius:8px;text-align:left;font-size:12.5px;color:var(--text);transition:background .15s}
-.sw:hover{background:rgba(255,255,255,.06)}
-.sw:hover .track{box-shadow:inset 0 0 0 1px rgba(212,255,58,.55)}
-.sw[aria-checked="true"]:hover .track{box-shadow:0 0 0 3px rgba(212,255,58,.18)}
+.sw:hover{background:rgba(120,150,230,.10)}
+.sw:hover .track{box-shadow:inset 0 0 0 1px rgba(255,138,31,.7)}
+.sw[aria-checked="true"]:hover .track{box-shadow:0 0 0 3px rgba(255,106,0,.25)}
 .sw:active .track{transform:scale(.95)}
-.tag{display:inline-block;vertical-align:1px;margin-left:6px;font-size:9px;font-weight:700;letter-spacing:.12em;color:#ffb27f;border:1px solid rgba(255,138,61,.45);border-radius:4px;padding:1px 4px;line-height:12px}
+.tag{display:inline-block;vertical-align:1px;margin-left:6px;font-size:9px;font-weight:700;letter-spacing:.12em;color:#ffc56b;border:1px solid rgba(255,138,31,.5);border-radius:4px;padding:1px 4px;line-height:12px}
 .fan-note{font-size:11px;color:var(--muted-s);padding:0 2px 0;margin-top:-2px}
 .fan.on .fan-note{display:none}
 .track{position:relative;flex:none;width:32px;height:18px;border-radius:9px;background:var(--s3);box-shadow:inset 0 0 0 1px var(--line-2);transition:background .2s,transform .15s}
-.track::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#b9b9c2;transition:transform 180ms var(--ease),background .2s}
-.sw[aria-checked="true"] .track{background:var(--accent);box-shadow:none}
-.sw[aria-checked="true"] .track::after{transform:translateX(14px);background:var(--on-accent)}
-.sw:hover .track::after{background:#dcdce3}
-.sw[aria-checked="true"]:hover .track::after{background:var(--on-accent)}
+.track::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#b4bede;transition:transform 180ms var(--ease),background .2s}
+.sw[aria-checked="true"] .track{background:var(--grad);box-shadow:none}
+.sw[aria-checked="true"] .track::after{transform:translateX(14px);background:#fff}
+.sw:hover .track::after{background:#dfe5ff}
+.sw[aria-checked="true"]:hover .track::after{background:#fff}
 .fan-sw{flex:none;margin-top:auto;padding-top:8px;border-top:1px solid var(--line)}
 .fan.on .fan-sw{margin-top:0}
 
@@ -190,8 +206,6 @@ body.compact .temp{padding:8px 12px}
 body.compact .fan{padding:10px 12px}
 body.compact .fan-on{gap:8px;padding-top:8px}
 body.compact footer{padding-top:4px;gap:0}
-
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{transition:none!important;animation:none!important}
@@ -209,11 +223,9 @@ body.compact footer{padding-top:4px;gap:0}
 <main>
 <header>
   <div class="top">
+    <svg class="mark" viewBox="0 0 18 12" aria-hidden="true"><defs><linearGradient id="gm" x1="0" x2="1"><stop offset="0" stop-color="#ff1a00"/><stop offset=".55" stop-color="#ff6a00"/><stop offset="1" stop-color="#ffb800"/></linearGradient></defs><path fill="url(#gm)" d="M0 12L5 0h3.2L3.2 12zM6.4 12L11.4 0h3.2L9.6 12zM12.8 12l2.6-6.2H18L15.4 12z"/></svg>
     <span class="brand">VICTUS<b>·</b>CTL</span>
     <span class="chip-demo" id="demo" hidden>DEMO</span>
-    <button class="close" id="close" tabindex="-1" aria-label="Paneli gizle" title="Gizle (Esc)">
-      <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-    </button>
   </div>
   <h1 id="modeName" aria-live="polite">—</h1>
   <p class="hint" aria-label="Kısayollar: OMEN tuşu modu değiştirir, Shift artı OMEN Sessiz, Ctrl artı OMEN Eko"><kbd>OMEN</kbd> değiştir <span class="dot">·</span> <kbd>Shift<i>+</i>OMEN</kbd> Sessiz <span class="dot">·</span> <kbd>Ctrl<i>+</i>OMEN</kbd> Eko</p>
@@ -268,7 +280,7 @@ body.compact footer{padding-top:4px;gap:0}
   <div class="fan-on">
     <div class="alert" id="alert" role="alert"></div>
     <div class="ctl">
-      <div class="seg" role="group" aria-label="Fan modu">
+      <div class="seg" id="seg" role="group" aria-label="Fan modu">
         <span class="ind" aria-hidden="true"></span>
         <button id="segAuto" aria-pressed="true">Oto</button>
         <button id="segManual" aria-pressed="false">Manuel</button>
@@ -283,6 +295,7 @@ body.compact footer{padding-top:4px;gap:0}
       <div class="rpms">
         <div class="rpm"><div class="k"><svg class="spin idle" id="spinCpu" width="12" height="12" aria-hidden="true"><use href="#i-fan"/></svg><span class="label">CPU</span></div><div class="v"><span id="cpuRpm">—</span><small>rpm</small></div></div>
         <div class="rpm"><div class="k"><svg class="spin idle" id="spinGpu" width="12" height="12" aria-hidden="true"><use href="#i-fan"/></svg><span class="label">GPU</span></div><div class="v"><span id="gpuRpm">—</span><small>rpm</small></div></div>
+        <div class="rpm target"><div class="k"><span class="label">Hedef</span></div><div class="v" id="target">—</div></div>
       </div>
       <svg class="chart" id="chart" role="img" aria-label="Fan eğrisi"></svg>
     </div>
@@ -298,6 +311,9 @@ body.compact footer{padding-top:4px;gap:0}
   <button class="sw" id="swAuto" role="switch" aria-checked="false"><span>Windows ile başlat</span><span class="track" aria-hidden="true"></span></button>
   <button class="sw" id="swHub" role="switch" aria-checked="false"><span>OMEN tuşu Hub'ı açmasın</span><span class="track" aria-hidden="true"></span></button>
 </footer>
+<button class="close" id="close" aria-label="Paneli gizle" title="Gizle (Esc)">
+  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+</button>
 </main>
 
 <script>
@@ -446,6 +462,7 @@ function renderTemp(id, t, load, off) {
   card.classList.toggle('hot', !off && num(t) && t >= 90);
   if (off) { tw[id](null); $(id + 'Num').textContent = 'kapalı'; }
   else tw[id](num(t) ? t : null);
+  bar.parentElement.style.setProperty('--track', bar.parentElement.clientWidth + 'px');
   bar.style.width = (!off && num(t) ? clamp((t - 30) / 70, 0, 1) * 100 : 0) + '%';
   loadEl.textContent = !off && num(load) ? '%' + Math.round(load) + ' yük' : '';
 }
@@ -476,18 +493,20 @@ function el(tag, attrs, parent) {
 }
 function renderChart(curve, eff, manual, safety) {
   const svg = $('chart');
-  const W = Math.round(svg.clientWidth) || 200, H = 80;
-  const pl = 6, pr = 6, pt = 8, pb = 16, w = W - pl - pr, h = H - pt - pb;
+  const W = Math.round(svg.clientWidth) || 200, H = Math.max(64, Math.round(svg.clientHeight) || 80);
+  const pl = 6, pr = 6, pt = 10, pb = 18, w = W - pl - pr, h = H - pt - pb;
   const X = t => pl + (clamp(t, 30, 100) - 30) / 70 * w;
   const Y = p => pt + (1 - clamp(p, 0, 100) / 100) * h;
-  const key = W + '|' + JSON.stringify(curve);
+  const key = W + 'x' + H + '|' + JSON.stringify(curve);
   if (!chartBuilt || key !== chartKey) {
     svg.textContent = '';
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     const defs = el('defs', {}, svg);
-    const g = el('linearGradient', { id: 'ga', x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
-    el('stop', { offset: 0, 'stop-color': '#d4ff3a', 'stop-opacity': .28 }, g);
-    el('stop', { offset: 1, 'stop-color': '#d4ff3a', 'stop-opacity': 0 }, g);
+    const stops = (g, list) => list.forEach(([o, c, a]) => el('stop', { offset: o, 'stop-color': c, 'stop-opacity': a == null ? 1 : a }, g));
+    stops(el('linearGradient', { id: 'ga', x1: 0, y1: 0, x2: 0, y2: 1 }, defs), [[0, '#ff6a00', .30], [1, '#ff6a00', 0]]);
+    // curve: amber at cool temps -> red at hot temps
+    stops(el('linearGradient', { id: 'gc', gradientUnits: 'userSpaceOnUse', x1: X(30), y1: 0, x2: X(100), y2: 0 }, defs), [[0, '#ffb800'], [.45, '#ff6a00'], [1, '#ff1a00']]);
+    stops(el('linearGradient', { id: 'gd', x1: 0, y1: 0, x2: 1, y2: 1 }, defs), [[0, '#ffb800'], [1, '#ff1a00']]);
     el('rect', { class: 'band-w', x: X(80), y: pt, width: X(90) - X(80), height: h }, svg);
     el('rect', { class: 'band-h', x: X(90), y: pt, width: X(100) - X(90), height: h }, svg);
     [50, 70, 90].forEach(t => el('line', { class: 'grid', x1: X(t) + .5, x2: X(t) + .5, y1: pt, y2: pt + h }, svg));
@@ -574,12 +593,11 @@ function render() {
   $('autoNote').hidden = isMan;
   if (isMan) { lastManual = manual; if (!dragging) setSlider(manual); }
 
-  let p = null;
-  if (fanOn) p = renderChart(cleanCurve(S.fanCurve), S.effectiveTemp, manual, safety);
-  $('autoPct').textContent = num(p) && !isMan ? '%' + Math.round(p) : '—';
-
-  // status chip
-  $('fanStatus').textContent = !fanOn ? 'BIOS' : safety ? 'MAX' : isMan ? 'Manuel %' + manual : num(p) ? 'Oto %' + Math.round(p) : 'Oto';
+  // fans are forced to max during safety: the Oto/Manuel choice has no effect then
+  $('seg').classList.toggle('disabled', safety);
+  ['segAuto', 'segManual'].forEach(id => $(id).setAttribute('aria-disabled', String(safety)));
+  $('manualBox').classList.toggle('disabled', safety);
+  $('slider').disabled = safety;
 
   // alert slot
   const a = $('alert');
@@ -598,6 +616,13 @@ function render() {
   setSwitch('swAuto', pick('startWithWindows', !!S.startWithWindows));
   setSwitch('swHub', pick('blockHub', !!S.blockHub));
   fit();
+
+  // chart last: its size depends on the final layout
+  let p = null;
+  if (fanOn) p = renderChart(cleanCurve(S.fanCurve), S.effectiveTemp, manual, safety);
+  $('autoPct').textContent = num(p) && !isMan ? '%' + Math.round(p) : '—';
+  $('target').textContent = num(p) ? '%' + Math.round(p) : '—';
+  $('fanStatus').textContent = !fanOn ? 'BIOS' : safety ? 'MAX' : isMan ? 'Manuel %' + manual : num(p) ? 'Oto %' + Math.round(p) : 'Oto';
 }
 
 function fit() {
@@ -636,8 +661,10 @@ toggle('swFan', 'fanControl', 'fanControl');
 toggle('swAuto', 'startWithWindows', 'autostart');
 toggle('swHub', 'blockHub', 'blockHub');
 
-$('segAuto').addEventListener('click', () => { want('fanManual', null); send({ type: 'fanManual', percent: null }); render(); });
+const segLocked = () => $('seg').classList.contains('disabled');
+$('segAuto').addEventListener('click', () => { if (segLocked()) return; want('fanManual', null); send({ type: 'fanManual', percent: null }); render(); });
 $('segManual').addEventListener('click', () => {
+  if (segLocked()) return;
   const v = clamp(lastManual, 20, 100);
   want('fanManual', v); send({ type: 'fanManual', percent: v }); render();
 });
