@@ -77,33 +77,13 @@ public static class Hud
             float s = DeviceDpi / 96f;
             _value = new Font("Segoe UI Semibold", 18f * s, GraphicsUnit.Pixel);
             _label = new Font("Segoe UI", 12f * s, GraphicsUnit.Pixel);
-            // Parked over the taskbar (user's choice), every click elsewhere lets the shell raise the taskbar above us;
-            // re-raise as soon as the foreground window changes, and once more after the shell settles.
-            _raiseLater.Tick += (_, _) => { _raiseLater.Stop(); RaiseTop(); };
-            _onForeground = (_, _, _, _, _, _, _) => { RaiseTop(); _raiseLater.Stop(); _raiseLater.Start(); };
-            _hook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, IntPtr.Zero, _onForeground, 0, 0, 0);
         }
-
-        delegate void WinEventProc(IntPtr hook, uint ev, IntPtr hwnd, int obj, int child, uint thread, uint time);
-        [DllImport("user32.dll")] static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr mod, WinEventProc proc, uint pid, uint tid, uint flags);
-        [DllImport("user32.dll")] static extern bool UnhookWinEvent(IntPtr hook);
-        const uint EVENT_SYSTEM_FOREGROUND = 3;
-        readonly WinEventProc _onForeground; // kept in a field: the hook must not lose its delegate to the GC
-        readonly IntPtr _hook;
-        readonly System.Windows.Forms.Timer _raiseLater = new() { Interval = 150 };
 
         // Topmost again without activating: Form.TopMost = true activated the HUD (closed the tray menu, fought clicks).
         void RaiseTop()
         {
             if (IsHandleCreated && Visible)
                 SetWindowPos(Handle, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
-        }
-
-        protected override void Dispose(bool disposing)
-        {
-            if (_hook != IntPtr.Zero) UnhookWinEvent(_hook);
-            if (disposing) _raiseLater.Dispose();
-            base.Dispose(disposing);
         }
 
         protected override bool ShowWithoutActivation => true;
@@ -165,7 +145,9 @@ public static class Hud
                 using var path = Round(new Rectangle(Point.Empty, Size), (int)(10 * S));
                 Region = new Region(path);
             }
-            var screen = Screen.PrimaryScreen!.Bounds; // whole screen, not WorkingArea: the user parks it at the very bottom
+            // WorkingArea, not Bounds: over the taskbar the shell raises the taskbar above us on every click (verified
+            // 2026-12-22: flicker stopped once the HUD sat just above it). Dragged to the bottom, it rests on the taskbar's edge.
+            var screen = Screen.PrimaryScreen!.WorkingArea;
             if (!_dragging)
             {
                 var at = Clamp(Position ?? new Point(screen.Left + (int)(12 * S), screen.Top + (int)(12 * S)), Size, screen);
