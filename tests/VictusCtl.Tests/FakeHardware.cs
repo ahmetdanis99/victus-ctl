@@ -28,6 +28,7 @@ public class FakeHardware : IHardware
     public void SetDgpu(bool on)
     {
         DgpuGate?.Task.Wait();
+        if (DgpuOn == on) return; // same contract as VictusHardware: no-op when already right
         DgpuOn = on;
         Calls.Add($"SetDgpu({on})");
     }

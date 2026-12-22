@@ -65,7 +65,7 @@ public class ModeManager(IHardware hw, FanController fans, Config cfg, Func<IRea
         {
             hw.SetPowerPlan(p.Plan);
             hw.SetThermalPolicy(p.Policy);
-            if (hw.DgpuOn != p.DgpuOn) hw.SetDgpu(p.DgpuOn);
+            hw.SetDgpu(p.DgpuOn); // no-op when already right; checks the real card, which can change outside the app
         });
         fans.Curve = p.Curve;
     }

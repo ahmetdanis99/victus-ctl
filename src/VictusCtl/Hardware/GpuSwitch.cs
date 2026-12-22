@@ -24,6 +24,22 @@ internal static class GpuSwitch
         return names;
     }
 
+    /// <summary>
+    /// Switches the card and judges by its real state, not pnputil's exit code: enabling an enabled device
+    /// reports an error, and a zero exit code doesn't prove the card went off. Polls up to 10 × waitMs.
+    /// </summary>
+    public static void Set(bool on, Func<bool> isOn, Func<(int Code, string Out)> run, int waitMs = 500)
+    {
+        if (isOn() == on) return;
+        var r = run();
+        for (var i = 0; i < 10; i++)
+        {
+            if (isOn() == on) return;
+            Thread.Sleep(waitMs);
+        }
+        throw new InvalidOperationException($"NVIDIA {(on ? "açılamadı" : "kapatılamadı")} (pnputil {r.Code}): {r.Out.Trim()}");
+    }
+
     public static (int Code, string Out) Run(string exe, string args)
     {
         using var p = Process.Start(new ProcessStartInfo(exe, args)

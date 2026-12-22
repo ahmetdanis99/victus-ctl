@@ -66,10 +66,13 @@ public class VictusHardware : IHardware
 
     public void SetDgpu(bool on)
     {
-        if (_nvidiaId == null) throw new InvalidOperationException("NVIDIA device not found");
-        var r = GpuSwitch.Run("pnputil", $"{(on ? "/enable-device" : "/disable-device")} \"{_nvidiaId}\"");
-        if (r.Code != 0) throw new InvalidOperationException($"pnputil failed ({r.Code}): {r.Out}");
-        DgpuOn = on;
+        if (_nvidiaId == null) return; // no NVIDIA card: nothing to switch, modes still work
+        try
+        {
+            GpuSwitch.Set(on, () => Status() == "OK",
+                () => GpuSwitch.Run("pnputil", $"{(on ? "/enable-device" : "/disable-device")} \"{_nvidiaId}\""));
+        }
+        finally { DgpuOn = Status() == "OK"; }
     }
 
     public IReadOnlyList<string> DgpuProcesses()
