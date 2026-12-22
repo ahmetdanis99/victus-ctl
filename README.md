@@ -15,7 +15,7 @@ Performans modu, fan eğrisi, OMEN tuşu ve oyun içi overlay; hepsi tek bir pen
 | Özellik | Ne yapar |
 |---|---|
 | **4 mod** | Eco · Quiet · Default · Performance — BIOS termal modu, Windows güç planı ve NVIDIA durumunu birlikte ayarlar |
-| **OMEN tuşu** | Tek bas: Default ↔ Performance. Shift+OMEN: Quiet. Ctrl+OMEN: Eco. Alt+OMEN: oyun overlay'i aç/kapa. Ctrl+Alt+OMEN: fan Max ↔ Oto |
+| **OMEN tuşu** | Tek bas: Default ↔ Performance. Shift+OMEN: Quiet. Ctrl+OMEN: Eco. Alt+OMEN: oyun overlay'i aç/kapa. Numpad / + OMEN: fan Max ↔ Oto |
 | **OMEN Hub'ı engelleme** | OMEN tuşu artık OMEN Hub'ı açmaz (isteğe bağlı) |
 | **OMEN Hub'ı tamamen kapat** | Hub'ın arka plan programlarını ve HPOmenCap servisini durdurur (~390 MB RAM). Hub penceresini açınca geri çalışır |
 | **Fan eğrisi** | Sıcaklık ve yüke göre otomatik fan; noktaları sürükleyerek düzenlenen eğri; manuel %0–100 |
@@ -36,7 +36,7 @@ Performans modu, fan eğrisi, OMEN tuşu ve oyun içi overlay; hepsi tek bir pen
 
 | Doğrulandı (gerçek donanımda) | Henüz denenmedi |
 |---|---|
-| OMEN tuşu; Shift, Ctrl, Alt ile | Ctrl+Alt+OMEN (fan Max) |
+| OMEN tuşu; Shift, Ctrl, Alt ile | Numpad / + OMEN (fan Max) |
 | Mod değiştirme, mod yazısı | Eco modunda uzun süreli kullanım |
 | OMEN Hub'ı engelleme | Başka cihaz modelleri |
 | Fan kontrolü ve kalibrasyon (≈4500 rpm tavan) | |
@@ -69,7 +69,7 @@ Program yönetici izniyle açılır (BIOS'a yazmak için gerekli). Windows izin 
 | Shift + OMEN | Quiet |
 | Ctrl + OMEN | Eco (NVIDIA kapanır, açık programlar varsa önce sorar) |
 | Alt + OMEN | Oyun overlay'ini aç / kapat |
-| Ctrl + Alt + OMEN | Fan Max ↔ Oto (fan kontrolü açıkken) |
+| Numpad / + OMEN | Fan Max ↔ Oto (fan kontrolü açıkken; önce / basılı, sonra OMEN) |
 
 ### Modlar
 

@@ -15,9 +15,10 @@ public class KeyMapTests
     public void Next_MapsKeys(Mode cur, Modifiers m, Mode expected) => Assert.Equal(expected, KeyMap.Next(cur, m));
 
     [Theory]
-    [InlineData(Modifiers.Ctrl | Modifiers.Alt, true)]
+    [InlineData(Modifiers.NumDivide, true)]
+    [InlineData(Modifiers.NumDivide | Modifiers.Shift, true)] // the fan key wins
     [InlineData(Modifiers.Ctrl, false)] // Eco
     [InlineData(Modifiers.Alt, false)]  // HUD
     [InlineData(Modifiers.None, false)]
-    public void FanToggle_NeedsCtrlAndAlt(Modifiers m, bool expected) => Assert.Equal(expected, KeyMap.IsFanToggle(m));
+    public void FanToggle_NeedsNumpadDivide(Modifiers m, bool expected) => Assert.Equal(expected, KeyMap.IsFanToggle(m));
 }

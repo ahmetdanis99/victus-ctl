@@ -28,7 +28,8 @@ public class OmenKeyListener : IDisposable
     public static Modifiers CurrentModifiers() =>
         ((GetAsyncKeyState(0x10) & 0x8000) != 0 ? Modifiers.Shift : 0) |
         ((GetAsyncKeyState(0x11) & 0x8000) != 0 ? Modifiers.Ctrl : 0) |
-        ((GetAsyncKeyState(0x12) & 0x8000) != 0 ? Modifiers.Alt : 0);
+        ((GetAsyncKeyState(0x12) & 0x8000) != 0 ? Modifiers.Alt : 0) |
+        ((GetAsyncKeyState(0x6F) & 0x8000) != 0 ? Modifiers.NumDivide : 0); // VK_DIVIDE: numpad only
 
     public void Dispose() { _w?.Stop(); _w?.Dispose(); }
 }
