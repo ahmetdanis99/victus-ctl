@@ -25,8 +25,11 @@ public sealed class FpsCounter
         lock (_byPid)
         {
             if (!_byPid.TryGetValue(pid, out var q) || q.Count == 0) return null;
-            if (nowTicks - q.Last() > 2 * _tps) return null;
-            return q.Count(t => t > nowTicks - _tps && t <= nowTicks);
+            // ETW delivers in ~1 s batches, so count back from the newest known frame, not from now:
+            // a window ending now held zero, one or two batches and a steady 144 jumped around.
+            var last = q.Max();
+            if (nowTicks - last > 3 * _tps) return null;
+            return q.Count(t => t > last - _tps);
         }
     }
 }

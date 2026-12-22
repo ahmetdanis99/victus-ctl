@@ -31,7 +31,10 @@ public sealed class FpsMeter : IDisposable
             // AllEvents, not Dynamic.All: DXGI/D3D9 are manifest providers; the dynamic parser never raises them.
             s.Source.AllEvents += d =>
             {
-                if (IsPresent(d.ProviderGuid, (int)d.ID)) _counter.Add(d.ProcessID, Stopwatch.GetTimestamp());
+                // The event's own time (QPC, same clock as Stopwatch), not arrival time: events arrive in batches.
+#pragma warning disable CS0618 // "discouraged", but it is the raw QPC value we need
+                if (IsPresent(d.ProviderGuid, (int)d.ID)) _counter.Add(d.ProcessID, d.TimeStampQPC);
+#pragma warning restore CS0618
             };
             _session = s;
             _ok = true;

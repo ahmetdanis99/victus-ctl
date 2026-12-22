@@ -27,12 +27,24 @@ public class FpsCounterTests
         Assert.Equal(2, c.Fps(1, 1499));
     }
 
+    // ETW hands events over in ~1 s batches: whenever we look, the newest frame we know of is up to ~1 s old.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(400)]
+    [InlineData(1100)]
+    public void SteadyGame_ReadsTheSame_HoweverLateTheBatchIs(int lateMs)
+    {
+        var c = new FpsCounter(S);
+        for (int i = 0; i < 288; i++) c.Add(1, i * S / 144); // 2 s at 144 fps
+        Assert.InRange(c.Fps(1, 2 * S + lateMs)!.Value, 143, 145);
+    }
+
     [Fact]
-    public void NoPresentForTwoSeconds_IsNull()
+    public void NoPresentForThreeSeconds_IsNull()
     {
         var c = new FpsCounter(S);
         c.Add(1, 0);
-        Assert.Null(c.Fps(1, 2 * S + 1));
+        Assert.Null(c.Fps(1, 3 * S + 1));
         Assert.Null(c.Fps(99, 0));
     }
 
