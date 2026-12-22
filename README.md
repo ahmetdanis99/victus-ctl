@@ -36,7 +36,7 @@ Performans modu, fan eğrisi, OMEN tuşu ve oyun içi overlay; hepsi tek bir pen
 
 | Doğrulandı (gerçek donanımda) | Henüz denenmedi |
 |---|---|
-| OMEN tuşu; Shift, Ctrl, Alt ile | Numpad / + OMEN (fan Max) |
+| OMEN tuşu; Shift, Ctrl, Alt ve numpad / ile | |
 | Mod değiştirme, mod yazısı | Eco modunda uzun süreli kullanım |
 | OMEN Hub'ı engelleme | Başka cihaz modelleri |
 | Fan kontrolü ve kalibrasyon (≈4500 rpm tavan) | |
