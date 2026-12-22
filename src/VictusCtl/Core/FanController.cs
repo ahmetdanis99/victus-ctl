@@ -12,11 +12,16 @@ public class FanController(IHardware hw, Func<CurveKind, FanCurve> curves)
     bool safety;
     bool clearMax; // after a release (max fan on) the curve has no effect until max fan is cleared
     int? lastLevel;
+    bool wasManual;
     double raiseTemp;
     DateTime lastSent;
 
     public CurveKind Curve { get; set; } = CurveKind.Normal;
+    /// <summary>null = Auto (curve), 100 = Max, otherwise a fixed speed.</summary>
     public int? ManualPercent { get; set; }
+    public const int Max = 100;
+    /// <summary>The hotkey's step: Max ↔ Auto (from a fixed speed it goes to Max first).</summary>
+    public static int? ToggleMax(int? manual) => manual == Max ? null : Max;
     public bool Failed { get; private set; }
     public bool InSafety => safety;
     public double? LastEffectiveTemp { get; private set; }
@@ -90,11 +95,14 @@ public class FanController(IHardware hw, Func<CurveKind, FanCurve> curves)
         // Smart floor on the raw (not load-boosted) temp: 20 % from 50 °C, back to 0 % only below 46 °C.
         if (raw >= StopBelow) CurrentFloor = MinPercent;
         else if (raw < StopOff) CurrentFloor = 0;
-        var percent = Math.Max(ManualPercent ?? curves(Curve).PercentFor(eff), CurrentFloor);
+        var manual = ManualPercent; // read once: the UI thread can change it mid-tick
+        if (manual is null && wasManual) lastLevel = null; // back to Auto: hysteresis must not hold the manual speed
+        wasManual = manual is not null;
+        var percent = Math.Max(manual ?? curves(Curve).PercentFor(eff), CurrentFloor);
         var level = percent <= 0 ? 0
             : Math.Max(Math.Max(1, hw.MinFanLevel), (int)Math.Round(percent / 100 * hw.MaxFanLevel, MidpointRounding.AwayFromZero));
 
-        if (ManualPercent is null && lastLevel is int last && level < last && eff > raiseTemp - Hysteresis)
+        if (manual is null && lastLevel is int last && level < last && eff > raiseTemp - Hysteresis)
             level = last;
         else if (lastLevel is null || level != lastLevel)
             raiseTemp = eff;

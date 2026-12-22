@@ -41,6 +41,14 @@ public static class Hud
     /// <summary>Saved position (null = top-left). Must be set on the UI thread.</summary>
     public static Point? Position { get; set; }
 
+    static int _opacity = 85;
+    /// <summary>Percent, 20–100. Must be set on the UI thread.</summary>
+    public static int Opacity
+    {
+        get => _opacity;
+        set { _opacity = Math.Clamp(value, 20, 100); _form?.ApplyOpacity(); }
+    }
+
     /// <summary>Must be called on the UI thread.</summary>
     public static void Show(SensorReading r, bool dgpuOn, double? fps) => (_form ??= new HudForm()).Display(Segments(r, dgpuOn, fps));
 
@@ -74,7 +82,7 @@ public static class Hud
             TopMost = true;
             StartPosition = FormStartPosition.Manual;
             BackColor = ColorTranslator.FromHtml("#0c1428");
-            Opacity = 0.85;
+            ApplyOpacity();
             DoubleBuffered = true;
             AutoScaleMode = AutoScaleMode.Dpi;
             float s = DeviceDpi / 96f;
@@ -129,13 +137,16 @@ public static class Hud
             }
         }
 
+        // Never quite 1: the click-through style needs a layered window. While moving it, keep it easy to see.
+        public void ApplyOpacity() => Opacity = _edit ? 0.95 : Math.Min(0.99, Hud.Opacity / 100.0);
+
         public void SetEdit(bool on, Action<Point> moved, Action done)
         {
             _edit = on; _moved = moved; _done = done;
             var ex = GetWindowLong(Handle, -20); // GWL_EXSTYLE
             SetWindowLong(Handle, -20, on ? ex & ~WS_EX_TRANSPARENT : ex | WS_EX_TRANSPARENT);
             Cursor = on ? Cursors.SizeAll : Cursors.Default;
-            Opacity = on ? 0.95 : 0.85;
+            ApplyOpacity();
             Display(_segs.Count > 0 ? _segs : Segments(new(null, null, 0, 0), true, null));
         }
 

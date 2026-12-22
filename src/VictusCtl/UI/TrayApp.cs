@@ -51,7 +51,8 @@ public sealed class TrayApp : ApplicationContext
         // Step from Target (last pressed), not Current (last applied): presses during a ~1 s apply must not lag.
         _key.Pressed += mods => _ui.BeginInvoke(() =>
         {
-            if (mods.HasFlag(Modifiers.Alt)) SetHud(!_cfg.HudOn); // the HUD appearing/disappearing is the feedback
+            if (KeyMap.IsFanToggle(mods)) ToggleFanMax();
+            else if (mods.HasFlag(Modifiers.Alt)) SetHud(!_cfg.HudOn); // the HUD appearing/disappearing is the feedback
             else Request(KeyMap.Next(_modes.Target, mods), osd: true);
         });
         _key.Start();
@@ -66,6 +67,7 @@ public sealed class TrayApp : ApplicationContext
         ThreadPool.RegisterWaitForSingleObject(_exitEvent, (_, _) => _ui.BeginInvoke(new Action(ExitThread)), null, -1, true);
 
         _hudTimer.Tick += (_, _) => { ShowHud(); RefreshHudReading(); };
+        Hud.Opacity = _cfg.HudOpacity;
         if (_cfg is { HudX: int hx, HudY: int hy }) Hud.Position = new Point(hx, hy);
         if (_cfg.HudOn) SetHud(true);
 
@@ -257,6 +259,7 @@ public sealed class TrayApp : ApplicationContext
             case "openWindow": OpenPanel(); return;
             case "hud" when c.On is bool on: SetHud(on); break;
             case "hudMove" when c.On is bool on: SetHudMove(on); break;
+            case "hudOpacity" when c.Percent is int p: Hud.Opacity = _cfg.HudOpacity = p; _cfg.Save(Config.DefaultPath); break;
             case "logo" when c.Logo is string logo: SetLogo(logo); break;
             // Swap the whole dictionary (atomic reference write): the fan thread reads curves while we edit.
             case "curve" when c.Kind is CurveKind k && c.Points is { } pts:
@@ -302,12 +305,21 @@ public sealed class TrayApp : ApplicationContext
     string? Subtitle(Mode m) =>
         m == Mode.Eco ? "NVIDIA kapalı"
         : !_cfg.FanControl ? null
-        : _cfg.ManualPercent is int p ? $"Fan: Manuel %{p}" : "Fan: Auto";
+        : _cfg.ManualPercent is int p ? (p == FanController.Max ? "Fan: Max" : $"Fan: Manuel %{p}") : "Fan: Auto";
 
     void OnManual(int? percent)
     {
         _cfg.ManualPercent = _fans.ManualPercent = percent;
         _cfg.Save(Config.DefaultPath);
+    }
+
+    // Hotkey. Only while the app controls the fans: turning control on needs the warning dialog in the panel.
+    void ToggleFanMax()
+    {
+        if (!_cfg.FanControl) { Osd.Show("FAN", "Fan kontrolü kapalı"); return; }
+        OnManual(FanController.ToggleMax(_cfg.ManualPercent));
+        Osd.Show(_cfg.ManualPercent == FanController.Max ? "FAN MAX" : "FAN OTO", null);
+        Push();
     }
 
     void OnFanControl(bool on)
@@ -360,7 +372,8 @@ public sealed class TrayApp : ApplicationContext
             _fans.InSafety, _fans.Failed ? "Fan kontrolü durdu, fanlar maksimumda." : null, rpm,
             _cfg.Curves[curve],
             r.CpuTemp is not (> 0 and < 120) ? null : _cfg.FanControl ? _fans.LastEffectiveTemp : _cfg.CurveFor(curve).EffectiveTemp(r),
-            _cfg.StartWithWindows, _cfg.BlockHub, _cfg.Curves, curve, HudOn: _cfg.HudOn, HudMoving: _hudMoving, Logo: _cfg.Logo, HubOff: _cfg.HubOff);
+            _cfg.StartWithWindows, _cfg.BlockHub, _cfg.Curves, curve, HudOn: _cfg.HudOn, HudMoving: _hudMoving, Logo: _cfg.Logo, HubOff: _cfg.HubOff,
+            HudOpacity: Hud.Opacity);
         var json = Bridge.ToStateJson(snap);
         try { _panel?.Push(json); } catch { }
         try { _popup?.Push(json); } catch { }

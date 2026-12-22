@@ -29,16 +29,12 @@ svg{display:block}
 main{height:100%;display:grid;grid-template-columns:200px 1fr}
 
 /* ---------- sidebar ---------- */
-aside{display:flex;flex-direction:column;border-right:1px solid var(--line);padding:20px 0 16px;min-height:0}
+aside{position:relative;display:flex;flex-direction:column;border-right:1px solid var(--line);padding:20px 0 16px;min-height:0}
 .word{padding:0 20px;font-size:11px;letter-spacing:.24em;color:var(--muted);display:flex;align-items:center;gap:8px}
 .logo{display:block;width:56px;height:auto}
 .wm{color:var(--text);font-weight:600}
-.word{position:relative}
-.logo-btn{display:flex;align-items:center;gap:8px;background:none;border:0;padding:4px;margin:-4px;border-radius:6px;cursor:pointer;color:inherit;font:inherit;letter-spacing:inherit}
-.logo-btn:hover{background:var(--hover)}
-.logo-pick{position:absolute;top:calc(100% + 6px);left:16px;z-index:20;display:flex;gap:6px;padding:6px;background:var(--raised);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
-.logo-pick[hidden]{display:none}
-.lp{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;width:84px;background:none;border:1px solid transparent;border-radius:6px;color:var(--muted);font:inherit;font-size:11px;letter-spacing:0;cursor:pointer}
+.logo-pick{display:flex;gap:6px;padding:0 8px}
+.lp{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;flex:1;background:none;border:1px solid transparent;border-radius:6px;color:var(--muted);font:inherit;font-size:11px;letter-spacing:0;cursor:pointer}
 .lp:hover{background:var(--hover)}
 .lp[aria-pressed=true]{border-color:#ff6a00;color:var(--text)}
 .lp img{width:48px;height:32px;object-fit:contain}
@@ -52,9 +48,17 @@ aside{display:flex;flex-direction:column;border-right:1px solid var(--line);padd
 .mode:focus-visible{outline-offset:-2px}
 .keys{list-style:none;padding:0 20px;margin-top:16px;font-size:11.5px;color:var(--muted);display:grid;grid-template-columns:auto 1fr;gap:3px 10px}
 .keys b{font-weight:600;color:var(--text);font-size:11px}
-.settings{margin-top:auto;padding:16px 12px 0;border-top:1px solid var(--line)}
-.settings .sw{font-size:12px}
+.set-btn{margin:auto 12px 0;width:calc(100% - 24px);display:flex;align-items:center;gap:10px;height:36px;padding:0 8px;border-radius:4px;font-size:13px;color:var(--muted);transition:background .15s,color .15s}
+.set-btn svg{width:16px;height:16px;flex:none}
+.set-btn:hover,.set-btn[aria-expanded="true"]{background:var(--hover);color:var(--text)}
+.settings{position:absolute;left:calc(100% + 8px);bottom:16px;z-index:20;width:290px;padding:14px 10px 12px;background:var(--raised);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
 .settings .label{padding:0 8px;display:block;margin-bottom:6px}
+.settings .label + .logo-pick{margin-top:2px}
+.settings hr{border:0;border-top:1px solid #26335a;margin:10px 8px}
+.set-range{display:flex;align-items:center;gap:10px;padding:4px 8px;min-height:30px;font-size:12.5px}
+.set-range input{flex:1;min-width:0;width:auto}
+.set-range output{width:34px;text-align:right;color:var(--muted)}
+.settings .sw:hover,.settings .lp:hover{background:#1a2647}
 
 /* ---------- switches ---------- */
 .sw{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:30px;padding:4px 8px;border-radius:4px;text-align:left;font-size:12.5px;color:var(--text);transition:background .15s}
@@ -196,7 +200,7 @@ html[data-compact] .cfoot{display:flex;flex-direction:column;gap:10px;margin-top
   <button class="mode cmode" data-mode="Performance" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 3L5.5 13.5h6L10.5 21l8-10.5h-6z"/></svg>Performans</button>
 </nav>
 <aside aria-label="Modlar ve ayarlar">
-  <div class="word"><button class="logo-btn" id="logoBtn" aria-label="VICTUS·CTL — simgeyi değiştir" aria-haspopup="true" aria-expanded="false" aria-controls="logoPick"><img class="logo" id="logoImg" alt="" width="56" height="37"><span class="wm" id="logoWm">VICTUS·CTL</span></button><div class="logo-pick" id="logoPick" role="group" aria-label="Simge seç" hidden><button class="lp" data-logo="gauge" aria-pressed="true"><img alt="" width="48" height="32"><span>Gösterge</span></button><button class="lp" data-logo="victus" aria-pressed="false"><img alt="" width="48" height="32"><span>Victus</span></button></div> <span class="demo" id="demo" hidden>DEMO</span></div>
+  <div class="word"><img class="logo" id="logoImg" alt="" width="56" height="37"><span class="wm" id="logoWm">VICTUS·CTL</span> <span class="demo" id="demo" hidden>DEMO</span></div>
 
   <div class="label side-label" id="modesLabel">Mod</div>
   <nav class="modes" aria-labelledby="modesLabel">
@@ -210,15 +214,23 @@ html[data-compact] .cfoot{display:flex;flex-direction:column;gap:10px;margin-top
     <li style="display:contents"><b>Shift+OMEN</b><span>Sessiz</span></li>
     <li style="display:contents"><b>Ctrl+OMEN</b><span>Eko</span></li>
     <li style="display:contents"><b>Alt+OMEN</b><span>Overlay</span></li>
+    <li style="display:contents"><b>Ctrl+Alt+OMEN</b><span>Fan Max</span></li>
   </ul>
 
-  <div class="settings">
-    <span class="label">Ayarlar</span>
+  <button class="set-btn" id="setBtn" aria-expanded="false" aria-controls="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.5"/><circle cx="8" cy="16" r="2.5"/></svg>Ayarlar</button>
+  <div class="settings" id="settings" role="group" aria-label="Ayarlar" hidden>
+    <span class="label">Genel</span>
     <button class="sw" id="swAuto" role="switch" aria-checked="false"><span>Windows ile başlat</span><span class="track" aria-hidden="true"></span></button>
     <button class="sw" id="swHub" role="switch" aria-checked="false"><span>OMEN tuşu Hub'ı açmasın</span><span class="track" aria-hidden="true"></span></button>
     <button class="sw" id="swHubOff" role="switch" aria-checked="false"><span>OMEN Hub'ı tamamen kapat</span><span class="track" aria-hidden="true"></span></button>
+    <hr>
+    <span class="label">Overlay</span>
     <button class="sw" id="swHud" role="switch" aria-checked="false"><span>Oyun overlay'i</span><span class="track" aria-hidden="true"></span></button>
     <button class="sw" id="swHudMove" role="switch" aria-checked="false"><span>Overlay'i taşı</span><span class="track" aria-hidden="true"></span></button>
+    <div class="set-range"><label for="hudOp">Opaklık</label><input type="range" id="hudOp" min="20" max="100" step="5" value="85"><output id="hudOpPct" for="hudOp">%85</output></div>
+    <hr>
+    <span class="label" id="logoLabel">Simge</span>
+    <div class="logo-pick" role="group" aria-labelledby="logoLabel"><button class="lp" data-logo="gauge" aria-pressed="true"><img alt="" width="48" height="32"><span>Gösterge</span></button><button class="lp" data-logo="victus" aria-pressed="false"><img alt="" width="48" height="32"><span>Victus</span></button></div>
   </div>
 </aside>
 
@@ -242,6 +254,7 @@ html[data-compact] .cfoot{display:flex;flex-direction:column;gap:10px;margin-top
     <div class="seg" id="seg" role="group" aria-label="Fan modu">
       <button id="segAuto" aria-pressed="true">Oto</button>
       <button id="segManual" aria-pressed="false">Manuel</button>
+      <button id="segMax" aria-pressed="false">Max</button>
     </div>
     <div class="manual" id="manualBox" hidden>
       <input type="range" id="slider" min="0" max="100" step="1" value="40" aria-label="Manuel fan hızı" aria-valuetext="%40" aria-describedby="floorHint">
@@ -343,7 +356,7 @@ function makeMock(kind) {
     fanCurves: copy(DEF), activeCurve: 'Aggressive', fanCurve: copy(DEF.Aggressive),
     fanFloor: { stopBelow: 50, floor: 20 },
     effectiveTemp: nulls ? null : 72.4,
-    startWithWindows: false, blockHub: true, logo: 'gauge'
+    startWithWindows: false, blockHub: true, logo: 'gauge', hudOpacity: 85
   };
   let floorOn = true;
   const sync = () => { s.activeCurve = MODE_CURVE[s.mode]; s.fanCurve = copy(s.fanCurves[s.activeCurve]); };
@@ -385,6 +398,7 @@ function makeMock(kind) {
         case 'hubOff': s.hubOff = !!o.on; emit(); break;
         case 'hud': s.hudOn = !!o.on; if (!s.hudOn) s.hudMoving = false; emit(); break;
         case 'hudMove': s.hudMoving = !!o.on; if (s.hudMoving) s.hudOn = true; emit(); break;
+        case 'hudOpacity': s.hudOpacity = clamp(Math.round(o.percent), 20, 100); emit(); break;
         case 'logo': if (o.logo === 'gauge' || o.logo === 'victus') s.logo = o.logo; emit(); break;
       }
     }
@@ -653,6 +667,12 @@ function renderTemp(key, t, load, off) {
   $(key + 'Load').textContent = !off && num(load) ? '· %' + Math.round(load) + ' yük' : '';
 }
 function setSwitch(id, on) { $(id).setAttribute('aria-checked', String(!!on)); }
+function paintOpacity(v) {
+  const o = $('hudOp');
+  o.value = v; o.style.setProperty('--p', (v - 20) / 80 * 100 + '%');
+  o.setAttribute('aria-valuetext', '%' + v);
+  $('hudOpPct').textContent = '%' + v;
+}
 function paintSlider(v) {
   const sl = $('slider');
   sl.style.setProperty('--p', v + '%');
@@ -684,19 +704,22 @@ function render() {
   $('reset').hidden = false;
   $('reset').disabled = !fanOn;
   $('segAuto').setAttribute('aria-pressed', String(!isMan));
-  $('segManual').setAttribute('aria-pressed', String(isMan));
+  const isMax = manual === 100; // Max is simply 100 %, so the slider's right end lands here too
+  $('segManual').setAttribute('aria-pressed', String(isMan && !isMax));
+  $('segMax').setAttribute('aria-pressed', String(isMax));
   $('seg').classList.toggle('disabled', safety);
-  ['segAuto', 'segManual'].forEach(id => $(id).setAttribute('aria-disabled', String(safety)));
-  $('manualBox').hidden = !fanOn || !isMan;
+  ['segAuto', 'segManual', 'segMax'].forEach(id => $(id).setAttribute('aria-disabled', String(safety)));
+  $('manualBox').hidden = !fanOn || !isMan || (isMax && !sliding);
   $('manualBox').classList.toggle('disabled', safety);
   $('slider').disabled = safety;
   $('editHint').hidden = !fanOn || isMan;
-  if (isMan) { lastManual = manual; if (!sliding) { $('slider').value = manual; paintSlider(manual); } }
+  if (isMan && !isMax) lastManual = manual; // Manuel returns to the last fixed speed, not to Max
+  if (isMan) { if (!sliding) { $('slider').value = manual; paintSlider(manual); } }
 
   // fan stat
   const p = fanOn ? opPercent(curveOf(active), S.effectiveTemp, manual, safety) : null;
   $('fanVal').textContent = !fanOn ? 'BIOS' : safety ? 'MAX' : num(p) ? '%' + Math.round(p) : '—';
-  $('fanSub').textContent = !fanOn ? 'otomatik' : safety ? 'güvenlik' : isMan ? 'manuel' : 'hedef';
+  $('fanSub').textContent = !fanOn ? 'otomatik' : safety ? 'güvenlik' : isMax ? 'max' : isMan ? 'manuel' : 'hedef';
 
   const a = $('alert');
   a.className = 'alert';
@@ -713,6 +736,7 @@ function render() {
   setSwitch('swHud', pick('hudOn', !!S.hudOn));
   setSwitch('swHudMove', pick('hudMoving', !!S.hudMoving));
   applyLogo(pick('logo', S.logo || 'gauge'));
+  if (num(S.hudOpacity)) paintOpacity(pick('hudOpacity', S.hudOpacity));
   renderChart();
 }
 
@@ -744,22 +768,23 @@ toggle('swHubOff', 'hubOff', 'hubOff');
 toggle('swHud', 'hudOn', 'hud');
 toggle('swHudMove', 'hudMoving', 'hudMove');
 
-const pickOpen = on => { $('logoPick').hidden = !on; $('logoBtn').setAttribute('aria-expanded', String(on)); };
-$('logoBtn').addEventListener('click', e => {
-  e.stopPropagation();
-  const on = $('logoPick').hidden;
-  pickOpen(on);
-  if (on) ($('logoPick').querySelector('[aria-pressed=true]') || $('logoPick').querySelector('.lp')).focus();
+const setOpen = on => { $('settings').hidden = !on; $('setBtn').setAttribute('aria-expanded', String(on)); };
+$('setBtn').addEventListener('click', () => {
+  const on = $('settings').hidden;
+  setOpen(on);
+  if (on) $('swAuto').focus({ focusVisible: false });
 });
+document.addEventListener('pointerdown', e => { if (!$('settings').hidden && !e.target.closest('#settings, #setBtn')) setOpen(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('settings').hidden) { setOpen(false); $('setBtn').focus(); } });
 document.querySelectorAll('.lp').forEach(b => b.addEventListener('click', () => {
   const k = b.dataset.logo;
   want('logo', k); applyLogo(k);
   send({ type: 'logo', logo: k });
-  pickOpen(false); $('logoBtn').focus();
 }));
-document.addEventListener('click', e => { if (!$('logoPick').hidden && !e.target.closest('#logoPick')) pickOpen(false); });
-$('logoPick').addEventListener('keydown', e => {
-  if (e.key === 'Escape') { e.stopPropagation(); pickOpen(false); $('logoBtn').focus(); }
+$('hudOp').addEventListener('input', () => {
+  const v = +$('hudOp').value;
+  want('hudOpacity', v); paintOpacity(v);
+  send({ type: 'hudOpacity', percent: v }); // live: the overlay changes while dragging
 });
 
 const segLocked = () => $('seg').classList.contains('disabled');
@@ -769,13 +794,14 @@ $('segManual').addEventListener('click', () => {
   const v = clamp(lastManual, 0, 100);
   want('fanManual', v); send({ type: 'fanManual', percent: v }); render();
 });
+$('segMax').addEventListener('click', () => { if (segLocked()) return; want('fanManual', 100); send({ type: 'fanManual', percent: 100 }); render(); });
 const sl = $('slider');
 sl.addEventListener('pointerdown', () => { sliding = true; });
 window.addEventListener('pointerup', () => { sliding = false; });
-sl.addEventListener('input', () => { const v = +sl.value; paintSlider(v); want('fanManual', v); lastManual = v; renderChart(); });
+sl.addEventListener('input', () => { const v = +sl.value; paintSlider(v); want('fanManual', v); renderChart(); });
 sl.addEventListener('change', () => {
   const v = clamp(+sl.value, 0, 100);
-  sliding = false; want('fanManual', v); lastManual = v;
+  sliding = false; want('fanManual', v);
   send({ type: 'fanManual', percent: v }); render();
 });
 $('reset').addEventListener('click', () => {

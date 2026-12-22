@@ -31,6 +31,16 @@ public class BridgeTests
     [Fact]
     public void Config_DefaultLogoIsOurs() => Assert.Equal("gauge", new Config().Logo);
 
+    [Theory]
+    [InlineData("60", 60)]
+    [InlineData("0", 20)]    // never invisible
+    [InlineData("500", 100)]
+    public void HudOpacity_IsClamped(string sent, int expected) =>
+        Assert.Equal(expected, Bridge.Parse($"{{\"type\":\"hudOpacity\",\"percent\":{sent}}}")!.Percent);
+
+    [Fact]
+    public void HudOpacity_NeedsANumber() => Assert.Null(Bridge.Parse("{\"type\":\"hudOpacity\",\"percent\":null}"));
+
     [Fact]
     public void HubOff_RoundTrips()
     {

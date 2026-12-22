@@ -26,6 +26,8 @@ public class Config
     /// <summary>HUD position in screen pixels; null = top-left default.</summary>
     public int? HudX { get; set; }
     public int? HudY { get; set; }
+    /// <summary>HUD opacity in percent (20–100).</summary>
+    public int HudOpacity { get; set; } = 85;
     public int? ManualPercent { get; set; }
     public bool StartWithWindows { get; set; } = true;
     /// <summary>App/tray/panel mark: "gauge" (ours, default) or "victus" (HP's V; personal use, HP trademark).</summary>

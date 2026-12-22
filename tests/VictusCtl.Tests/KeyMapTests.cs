@@ -13,4 +13,11 @@ public class KeyMapTests
     [InlineData(Mode.Default, Modifiers.Ctrl, Mode.Eco)]
     [InlineData(Mode.Default, Modifiers.Ctrl | Modifiers.Shift, Mode.Eco)] // Ctrl wins
     public void Next_MapsKeys(Mode cur, Modifiers m, Mode expected) => Assert.Equal(expected, KeyMap.Next(cur, m));
+
+    [Theory]
+    [InlineData(Modifiers.Ctrl | Modifiers.Alt, true)]
+    [InlineData(Modifiers.Ctrl, false)] // Eco
+    [InlineData(Modifiers.Alt, false)]  // HUD
+    [InlineData(Modifiers.None, false)]
+    public void FanToggle_NeedsCtrlAndAlt(Modifiers m, bool expected) => Assert.Equal(expected, KeyMap.IsFanToggle(m));
 }

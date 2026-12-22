@@ -12,7 +12,8 @@ public record PanelSnapshot(
     bool FanSafety, string? FanError, (int Cpu, int Gpu) Rpm, IReadOnlyList<double[]> FanCurve,
     double? EffectiveTemp, bool StartWithWindows, bool BlockHub,
     IReadOnlyDictionary<CurveKind, List<double[]>>? FanCurves = null, CurveKind ActiveCurve = CurveKind.Normal,
-    double FanFloorStopBelow = 50, double FanFloor = 20, bool HudOn = false, bool HudMoving = false, string Logo = "gauge", bool HubOff = false);
+    double FanFloorStopBelow = 50, double FanFloor = 20, bool HudOn = false, bool HudMoving = false, string Logo = "gauge", bool HubOff = false,
+    int HudOpacity = 85);
 
 public static class Bridge
 {
@@ -52,6 +53,9 @@ public static class Bridge
                     if (p.ValueKind == JsonValueKind.Null) return new PanelCommand(type);
                     if (p.ValueKind != JsonValueKind.Number || !p.TryGetDouble(out var d)) return null;
                     return new PanelCommand(type, Percent: (int)Math.Clamp(Math.Round(d), 0, 100));
+                case "hudOpacity":
+                    if (!root.TryGetProperty("percent", out var op) || op.ValueKind != JsonValueKind.Number || !op.TryGetDouble(out var od)) return null;
+                    return new PanelCommand(type, Percent: (int)Math.Clamp(Math.Round(od), 20, 100));
                 case "curve":
                 case "curveReset":
                     if (!root.TryGetProperty("kind", out var kp) || kp.ValueKind != JsonValueKind.String) return null;
@@ -117,6 +121,7 @@ public static class Bridge
         hubOff = s.HubOff,
         hudOn = s.HudOn,
         hudMoving = s.HudMoving,
+        hudOpacity = s.HudOpacity,
         logo = s.Logo,
     });
 }

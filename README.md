@@ -15,7 +15,7 @@ Performans modu, fan eğrisi, OMEN tuşu ve oyun içi overlay; hepsi tek bir pen
 | Özellik | Ne yapar |
 |---|---|
 | **4 mod** | Eco · Quiet · Default · Performance — BIOS termal modu, Windows güç planı ve NVIDIA durumunu birlikte ayarlar |
-| **OMEN tuşu** | Tek bas: Default ↔ Performance. Shift+OMEN: Quiet. Ctrl+OMEN: Eco. Alt+OMEN: oyun overlay'i aç/kapa |
+| **OMEN tuşu** | Tek bas: Default ↔ Performance. Shift+OMEN: Quiet. Ctrl+OMEN: Eco. Alt+OMEN: oyun overlay'i aç/kapa. Ctrl+Alt+OMEN: fan Max ↔ Oto |
 | **OMEN Hub'ı engelleme** | OMEN tuşu artık OMEN Hub'ı açmaz (isteğe bağlı) |
 | **OMEN Hub'ı tamamen kapat** | Hub'ın arka plan programlarını ve HPOmenCap servisini durdurur (~390 MB RAM). Hub penceresini açınca geri çalışır |
 | **Fan eğrisi** | Sıcaklık ve yüke göre otomatik fan; noktaları sürükleyerek düzenlenen eğri; manuel %0–100 |
@@ -24,7 +24,7 @@ Performans modu, fan eğrisi, OMEN tuşu ve oyun içi overlay; hepsi tek bir pen
 | **Oyun overlay'i** | CPU %/°C, GPU %/°C ve FPS; taşınabilir, tıklamaları geçirir |
 | **Tepsi + pencere** | Tepsi simgesine tek tık: küçük panel. Çift tık: tam pencere |
 | **Eco modu** | NVIDIA ekran kartını kapatıp pil ömrünü uzatır |
-| **Simge seçimi** | Paneldeki logoya tıklayın: Gösterge (varsayılan) veya Victus. Seçim tepsi, görev çubuğu ve panelin hepsine uygulanır |
+| **Simge seçimi** | **Ayarlar → Simge**: Gösterge (varsayılan) veya Victus. Seçim tepsi, görev çubuğu ve panelin hepsine uygulanır |
 
 ## Uyumluluk
 
@@ -36,12 +36,13 @@ Performans modu, fan eğrisi, OMEN tuşu ve oyun içi overlay; hepsi tek bir pen
 
 | Doğrulandı (gerçek donanımda) | Henüz denenmedi |
 |---|---|
-| OMEN tuşu ve tüm kombinasyonları | Eco modu (NVIDIA'yı kapatma) |
-| Mod değiştirme, mod yazısı | FPS'in gerçek oyunda ölçülmesi |
+| OMEN tuşu; Shift, Ctrl, Alt ile | Ctrl+Alt+OMEN (fan Max) |
+| Mod değiştirme, mod yazısı | Eco modunda uzun süreli kullanım |
 | OMEN Hub'ı engelleme | Başka cihaz modelleri |
 | Fan kontrolü ve kalibrasyon (≈4500 rpm tavan) | |
 | CPU/GPU sıcaklık ve yük okuma | |
-| FPS ölçümü (tarayıcıda) | |
+| FPS ölçümü (tarayıcıda ve oyunda) | |
+| Eco modu: NVIDIA kapanıp geri açılıyor | |
 
 ## Kurulum
 
@@ -68,6 +69,7 @@ Program yönetici izniyle açılır (BIOS'a yazmak için gerekli). Windows izin 
 | Shift + OMEN | Quiet |
 | Ctrl + OMEN | Eco (NVIDIA kapanır, açık programlar varsa önce sorar) |
 | Alt + OMEN | Oyun overlay'ini aç / kapat |
+| Ctrl + Alt + OMEN | Fan Max ↔ Oto (fan kontrolü açıkken) |
 
 ### Modlar
 
@@ -86,6 +88,7 @@ Açmak için: pencerede **Fan kontrolü** anahtarı → uyarıyı onaylayın. Ar
 
 - **Oto:** Seçili modun eğrisi kullanılır. Grafikteki noktaları fareyle veya ok tuşlarıyla taşıyın.
 - **Manuel:** Fan hızını kaydırıcıyla sabitleyin.
+- **Max:** Fanlar tam hızda (≈4500 rpm).
 
 Güvenlik kuralları her zaman açıktır:
 
@@ -98,7 +101,7 @@ Güvenlik kuralları her zaman açıktır:
 
 ### Oyun overlay'i
 
-**Alt + OMEN** ile açın. Taşımak için: **Ayarlar → Overlay'i taşı** → sürükleyin → çift tıklayın.
+**Alt + OMEN** ile açın. Taşımak için: **Ayarlar → Overlay'i taşı** → sürükleyin → çift tıklayın. Saydamlık: **Ayarlar → Opaklık**.
 
 Sınırlar: FPS yalnızca DirectX 9/11/12 oyunlarında ölçülür (Vulkan/OpenGL değil). Overlay, *exclusive* tam ekran oyunlarda görünmez; pencereli veya kenarlıksız tam ekranda görünür.
 

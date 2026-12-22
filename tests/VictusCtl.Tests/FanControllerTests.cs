@@ -38,6 +38,23 @@ public class FanControllerTests
         Assert.Equal(new[] { "SetFanLevel(30,30)" }, hw.Calls);
     }
 
+    [Theory]
+    [InlineData(null, 100)]
+    [InlineData(40, 100)]
+    [InlineData(100, null)]
+    public void ToggleMax_SwitchesBetweenMaxAndAuto(int? from, int? to) => Assert.Equal(to, FanController.ToggleMax(from));
+
+    // Max/manual back to Auto: the 4° "don't slow down yet" rule must not hold the old manual speed.
+    [Fact] public void Tick_ManualBackToAuto_FollowsTheCurveAtOnce()
+    {
+        var (hw, fc) = Make();
+        hw.Reading = new(70, null, 0, 0);
+        fc.ManualPercent = 100; fc.Tick();
+        hw.Calls.Clear();
+        fc.ManualPercent = null; fc.Tick();
+        Assert.Equal(new[] { "SetFanLevel(28,28)" }, hw.Calls);
+    }
+
     [Fact] public void Tick_95_GoesMaxFan_EvenInManual()
     {
         var (hw, fc) = Make();
