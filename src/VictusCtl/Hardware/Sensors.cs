@@ -7,7 +7,8 @@ namespace VictusCtl.Hardware;
 internal class Sensors
 {
     private const string NvidiaSmi = @"C:\Windows\System32\nvidia-smi.exe";
-    private readonly PerformanceCounter _cpu = new("Processor Information", "% Processor Utility", "_Total");
+    // Not "% Processor Utility": it scales by clock speed, so 45 % busy at 60 % clock read as 27 %, and turbo read too high.
+    private readonly PerformanceCounter _cpu = new("Processor Information", "% Processor Time", "_Total");
 
     // BIOS temperature query returns 0 on this laptop; the ACPI thermal zone tracks the CPU package (±1.1 °C vs Argus, 2026-12-21).
     // shortcut: assumes the first thermal zone is the CPU one (only \_TZ.THRM exists here); pick by name if a model has several.

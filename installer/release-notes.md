@@ -1,19 +1,22 @@
-## victus-ctl 1.0.12 — Windows
+## victus-ctl 1.0.13 — Windows
 
 OMEN Gaming Hub yerine hafif, reklamsız kontrol uygulaması (HP Victus).
+
+### Düzeltmeler (1.0.13)
+- CPU yüzdesi işlemcinin saat hızına göre yanlış gösteriliyordu; artık gerçek kullanımı gösteriyor
 
 ### Yenilikler (1.0.12)
 - **Fan Max:** Oto ve Manuel'in yanında Max düğmesi. Kısayolu: **numpad / basılıyken OMEN** (Max ↔ Oto)
 - **Ayarlar menüsü:** ayarlar artık sol alttaki düğmeyle açılıp kapanıyor, simge seçimi de içinde
 - **Overlay opaklığı:** Ayarlar'dan %20–100 arası ayarlanır
 
-### Düzeltmeler
+### Düzeltmeler (1.0.12)
 - Overlay oyunda FPS'i yanlış gösteriyordu; artık gerçek kare hızını gösteriyor
 - Program Eco modunda takılı kalabiliyordu
 - Manuel fandan Oto'ya dönünce fanlar eski hızda takılı kalıyordu
 
 ### Kurulum (Windows 11, x64)
-1. Aşağıdan **victus-ctl-setup-1.0.12.exe** dosyasını indirin.
+1. Aşağıdan **victus-ctl-setup-1.0.13.exe** dosyasını indirin.
 2. Çalıştırın. Windows "bilinmeyen yayımcı" uyarısı gösterirse: **Ek bilgi → Yine de çalıştır** (dosya imzasız).
 3. Kurulum yönetici izni ister (BIOS erişimi için gerekli).
 
